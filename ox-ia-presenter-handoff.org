@@ -1,0 +1,252 @@
+#+title: ox-ia-presenter: handoff prompt for Claude Code
+#+startup: showall
+
+* What we are building
+
+An Emacs Lisp package that exports one Org file to iA Presenter's Markdown. I am
+a philosophy professor. I write lectures in Org mode on macOS and want to present
+them with iA Presenter on Mac, iPad, and iPhone.
+
+One Org file holds three streams of text:
+
+| In the Org file               | Audience sees it | I see it presenting | Printed handout |
+|-------------------------------+------------------+---------------------+-----------------|
+| =#+begin_slide= block         | yes              | yes                 | decided later   |
+| =#+begin_note= block          | no               | yes                 | no              |
+| Level 1 and 2 headlines       | yes, as slides   | yes                 | yes             |
+| Everything else               | no               | no                  | yes             |
+
+This package uses the slides, notes, and headlines. It *leaves out* the handout
+text. A Typst handout exporter, and possibly a presentation app of my own, will
+come later and read the same files. Do not build them now, but put the code that
+sorts a document into slides, notes, and handout text in its own file so they can
+reuse it.
+
+* How to work
+
+- Start in plan mode. Read this file, look at my sample presentation, ask the
+  questions at the end, then propose a plan.
+- If my sample disagrees with the format described here, point out the difference
+  and ask. Do not silently choose one.
+- Stop after each milestone, so I can try the result in iA Presenter.
+- Some facts below are marked *verify*. Test those with me in the app before
+  relying on them.
+- Use git, and record decisions and test commands in =CLAUDE.md=.
+
+* The source format
+
+#+begin_src org
+,#+title: Plato's Republic
+,#+subtitle: Knowledge and the Good
+,#+author: Dr. Ridenour
+
+,#+begin_note
+Welcome everyone. Take attendance.
+,#+end_note
+
+,* The Divided Line
+
+In Book VI, Socrates divides a line into four segments. This paragraph is for
+the printed handout only.
+
+,#+begin_slide Four states of mind
+- Imagination
+- Belief
+- Thought
+- Understanding
+,#+end_slide
+
+,#+begin_note
+Go slowly here. Ask which state of mind
+they think they are in *right now*.
+,#+end_note
+
+The handout continues here.
+
+,** The Cave
+
+,#+begin_slide The prisoners
+[[file:img/cave.png]]
+,#+end_slide
+
+,#+begin_note
+What do the prisoners take to be real?
+,#+end_note
+#+end_src
+
+** Rules
+
+- The title slide comes from the =title=, =subtitle=, =author=, and =date=
+  keywords.
+- A level 1 headline makes a section slide, and a level 2 headline a subsection
+  slide. A =:noslide:= tag suppresses the slide. Level 3 and deeper headlines
+  belong to the handout and are ignored here.
+- Each =slide= block makes one slide. The rest of the =#+begin_slide= line is its
+  title, followed by optional =:key value= pairs. The title may be empty.
+- A =note= block belongs to the nearest slide before it, of any kind. Notes before
+  the first headline or slide block belong to the title slide. If several notes
+  follow one slide, join them in order.
+- A =note= block nested inside a =slide= block belongs to that slide. Org parses
+  this nesting correctly.
+- Slide titles must not be headlines inside the block. Org reads a line starting
+  with =* = as a real headline, and the block disappears from the parse tree.
+- Respect =:noexport:=, =#+include:=, macros, and =#+options:=.
+
+* The target format
+
+In iA Presenter, headings are always shown to the audience, and plain paragraphs
+are speaker notes. Text appears on the slide only if its line starts with a real
+tab character. A line of three dashes starts a new slide.
+
+The example above should produce the following. Here =⇥= stands for a real tab.
+
+#+begin_example
+# Plato's Republic
+⇥Knowledge and the Good
+⇥Dr. Ridenour
+
+Welcome everyone. Take attendance.
+
+---
+
+## The Divided Line
+
+---
+
+### Four states of mind
+⇥- Imagination
+⇥- Belief
+⇥- Thought
+⇥- Understanding
+
+Go slowly here. Ask which state of mind they think they are in **right now**.
+
+---
+
+### The Cave
+
+---
+
+### The prisoners
+![](img/cave.png)
+
+What do the prisoners take to be real?
+#+end_example
+
+Heading levels should be =defcustom= options. The defaults are title 1, section 2,
+subsection 3, and slide title 3, because iA Presenter uses heading levels to choose
+its layouts.
+
+** Things that will go wrong unless handled
+
+These are the reason this needs a real exporter. Each one needs a test.
+
+1. *Line wrapping.* My Org paragraphs are hard-wrapped. By default iA Presenter
+   treats every single line break as a new paragraph. On a slide it is worse: only
+   the first line would have a tab, so the rest would turn into speaker notes. Join
+   each paragraph, list item, and quotation paragraph into one line.
+2. *Blank lines on slides.* iA Presenter treats a blank line as the start of a new
+   cell and may place cells side by side. By default, write no blank lines between
+   the title and the content of a slide.
+3. *Separators.* Put a blank line before and after =---=. Text directly above
+   =---= can be read as a heading. Do not begin the file with =---=, which can be
+   read as metadata.
+4. *Org horizontal rules.* =ox-md= turns =-----= into =---=, which would split a
+   slide. Drop rules inside slides and notes.
+5. *Notes leaking onto the screen.* Images, tables, code blocks, display math,
+   footnotes, and headings are reported to be visible to the audience even without a
+   tab (*verify* each one). They must never reach the audience from inside a note
+   block. Leave them out of the output and warn me, with line numbers.
+6. *Accidental syntax.* Escape note or slide text that iA Presenter would read as
+   markup, such as a line starting with =//= (a private comment), =#=, or =---=.
+   *Verify* which escapes work.
+7. *Tables and code blocks on slides.* Do not put a tab before them. They are
+   visible already.
+8. *Nested lists.* *Verify* how a nested item must be indented after the tab.
+9. *Real characters.* Write curly quotes and dashes as Unicode, not as HTML
+   entities. =ox-md= writes =&#x2014;= by default.
+10. *No HTML.* =ox-md= falls back to HTML for tables, footnotes, underlining, and
+    strikethrough. Use iA Presenter's Markdown instead: pipe tables, =[^id]=
+    footnotes, and =~~text~~=.
+
+Footnotes and citations inside slide blocks should work. Their text belongs to that
+slide, not to a "Footnotes" section at the end. Inline math such as =\(p \to q\)=
+should pass through, since iA Presenter renders it with KaTeX.
+
+** Layout options
+
+- =:layout NAME= writes a line =Layout: NAME= at the top of the slide. A third-party
+  guide lists Cover, Title, Section, Default, Split, Grid, Title-and-Columns,
+  Caption, Caption-Top, and Image. This is not in iA's own documentation that I
+  have seen, so *verify* it in the current version.
+- =:cells yes= puts a blank line between the top-level elements of a slide, so iA
+  Presenter arranges them as separate cells.
+- For images, pass =#+attr_presenter:= options such as =:background true= or
+  =:size cover= to lines directly below the image.
+- Provide =#+begin_export ia-presenter= for raw Markdown. This comes with
+  =org-export=; use it instead of adding many special options.
+
+* Implementation
+
+- Use =org-export-define-derived-backend= with =md= as the parent. Do not write a
+  separate Org parser.
+- You must override the =special-block= transcoder. =ox-md= converts special blocks
+  and everything in them to HTML, so an unmodified =slide= block comes out as a
+  =<div>= containing =<p>= and =<ul>= tags. (Tested in Org 9.6.)
+- Suggested files: =ox-talk-core.el= (sorts the document into slides, notes, and
+  handout text), =ox-ia-presenter.el= (the backend), and =test/=.
+- Add an =org-export-dispatch= menu: to a buffer, to a file, and to a file and open
+  in iA Presenter.
+- Add =ox-ia-presenter-lint=. It reports headlines inside blocks, unclosed blocks,
+  missing images, content that will be left out of notes, and unknown options.
+- Use lexical binding, docstrings, and =defcustom=. I use =use-package= and not
+  =general.el=. My personal functions use the =rlr/= and =randy/= prefixes; keep
+  those out of the package.
+- Test with ERT, comparing sample Org files with expected Markdown, runnable with
+  =emacs --batch=. Show tabs visibly in failure messages. Make sure no editor
+  setting or hook converts tabs to spaces in the expected files.
+
+* Milestones
+
+1. *Markdown file.* Export a =.md= file from my sample, with the core sorting code,
+   the linter, and tests. I will open it on my Mac with File > Import > Markdown /
+   Text. The importer can also split slides at every heading, so work out with me
+   which import options give exactly the slides we intend.
+2. *Check the open questions.* Export one test deck that exercises everything marked
+   *verify*. Give me a short checklist, and fix the exporter from my answers.
+3. *Native document.* Write a =.iapresenter= document directly. This matters
+   because importing Markdown on iPad and iPhone brings in only the text, not the
+   images. Third-party guides describe the document as a folder containing
+   =text.md=, =info.json=, and =assets/=, with images referred to as
+   =/assets/name.png=. iA does not document this as far as I know, so first ask me
+   for a small document saved by my version of the app and copy its structure.
+   - On re-export, replace only =text.md= and the images. Keep =info.json=, so the
+     theme I chose in the app survives.
+   - Org is the source of truth. Before overwriting, warn me if =text.md= was edited
+     in the app since the last export.
+   - *Verify* what the app does when the file changes while it is open.
+4. *Polish.* A README with a minimal example and =use-package= setup.
+
+You cannot run iA Presenter unless you are on my Mac, and you cannot judge what the
+projector shows. Say plainly what you have not tested.
+
+* Out of scope
+
+The Typst handout, Canvas export, my own presentation app, custom iA Presenter
+themes, and importing iA Presenter files back into Org.
+
+* References
+
+- Markdown guide: https://ia.net/presenter/support/basics/markdown
+- Layouts: https://ia.net/presenter/support/visuals/layouts
+- Import: https://ia.net/presenter/support/story/import
+- Third-party notes on layouts and the document format (unofficial):
+  https://clawhub.ai/daaab/skills/ia-presenter
+- Org export reference: https://orgmode.org/worg/dev/org-export-reference.html
+
+* Questions to ask me first
+
+1. Where is my sample presentation, and where should the package live?
+2. Which versions of iA Presenter, Emacs, and Org do I use?
+3. Should every level 1 and 2 headline make a slide, or only those I mark?
+4. Do I need tables, footnotes, citations, or logic notation on slides?

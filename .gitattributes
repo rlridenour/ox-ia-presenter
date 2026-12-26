@@ -1,0 +1,2 @@
+# Tabs are part of the expected output; never rewrite these files.
+test/fixtures/** -text whitespace=-blank-at-eol,-space-before-tab,-tab-in-indent

@@ -1,0 +1,36 @@
+#+title: Plato's Republic
+#+subtitle: Knowledge and the Good
+#+author: Dr. Ridenour
+
+#+begin_note
+Welcome everyone. Take attendance.
+#+end_note
+
+* The Divided Line
+
+In Book VI, Socrates divides a line into four segments. This paragraph is for
+the printed handout only.
+
+#+begin_slide Four states of mind
+- Imagination
+- Belief
+- Thought
+- Understanding
+#+end_slide
+
+#+begin_note
+Go slowly here. Ask which state of mind
+they think they are in *right now*.
+#+end_note
+
+The handout continues here.
+
+** The Cave
+
+#+begin_slide The prisoners
+[[file:img/cave.png]]
+#+end_slide
+
+#+begin_note
+What do the prisoners take to be real?
+#+end_note

@@ -15,3 +15,9 @@ dist/
 
 # Undo-tree save-files
 *.~undo-tree
+
+# macOS
+.DS_Store
+
+# Exported lectures
+sample-lecture/*.md

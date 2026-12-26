@@ -1,0 +1,14 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+
+[*.el]
+indent_style = space
+
+# Tabs are part of the expected output.
+[test/fixtures/**]
+indent_style = unset
+trim_trailing_whitespace = false
+insert_final_newline = false
