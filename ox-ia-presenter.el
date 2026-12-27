@@ -305,11 +305,19 @@ INFO is the export state."
                 ('subsection ox-ia-presenter-subsection-level)
                 (_ ox-ia-presenter-slide-level)))
        (heading
-        (when-let* ((text (car (ox-ia-presenter--strings
-                                (org-element-contents title) info))))
+        ;; Convert the objects, not their paragraph: nothing in a heading
+        ;; is at the start of a line, so nothing there needs escaping.
+        (when-let* ((text (org-string-nw-p
+                           (org-export-data
+                            (org-element-contents
+                             (car (org-element-contents title)))
+                            info))))
           (concat (make-string level ?#) " "
-                  (replace-regexp-in-string
-                   (concat "\n" ox-ia-presenter--shown "?") " " text))))
+                  (string-trim
+                   (replace-regexp-in-string
+                    (concat "[ \n" ox-ia-presenter--break
+                            ox-ia-presenter--shown "]+")
+                    " " text)))))
        (shown (cons heading
                     (mapcar #'ox-ia-presenter--on-slide
                             (ox-ia-presenter--strings
@@ -433,6 +441,18 @@ INFO is the export state."
      (concat fence (or (org-element-property :language element) "") "\n"
              code "\n" fence))))
 
+(defun ox-ia-presenter--remove-spaces (text)
+  "Remove the leading spaces that all lines of TEXT share.
+Unlike `org-remove-indentation', keep tabs, which show text on a slide."
+  (let* ((lines (split-string text "\n"))
+         (common (cl-loop for line in lines
+                          when (org-string-nw-p line)
+                          minimize (progn (string-match "\\` *" line)
+                                          (match-end 0)))))
+    (mapconcat (lambda (line)
+                 (if (org-string-nw-p line) (substring line (or common 0)) ""))
+               lines "\n")))
+
 (defun ox-ia-presenter--export-block (block _contents _info)
   "Pass on a raw export BLOCK meant for this backend or for Markdown."
   (if (member (org-element-property :type block)
@@ -440,7 +460,7 @@ INFO is the export state."
       (ox-ia-presenter--mark
        ox-ia-presenter--raw
        (string-trim-right
-        (org-remove-indentation (org-element-property :value block))))
+        (ox-ia-presenter--remove-spaces (org-element-property :value block))))
     ""))
 
 (defun ox-ia-presenter--keyword (keyword _contents _info)

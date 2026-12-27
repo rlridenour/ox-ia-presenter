@@ -1,0 +1,314 @@
+#+title: Verification deck
+#+subtitle: Slide numbers match the checklist
+#+options: author:nil date:nil ^:{}
+
+* Part A: do notes leak? :noslide:
+
+#+begin_slide 1. Image in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has an image below.
+#+begin_export ia-presenter
+![LEAK](test%20image.jpg)
+#+end_export
+#+end_note
+
+#+begin_slide 2. Table in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has a table below.
+#+begin_export ia-presenter
+| LEAK | LEAK |
+|:--|:--|
+| a | b |
+#+end_export
+#+end_note
+
+#+begin_slide 3. Code block in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has a code block below.
+#+begin_export ia-presenter
+```
+LEAK
+```
+#+end_export
+#+end_note
+
+#+begin_slide 4. Display math in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has display math below.
+#+begin_export ia-presenter
+\[ LEAK \to p \]
+#+end_export
+#+end_note
+
+#+begin_slide 5. Footnote in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has a footnote.
+#+begin_export ia-presenter
+Some spoken text.[^leak]
+
+[^leak]: LEAK, a footnote.
+#+end_export
+#+end_note
+
+#+begin_slide 6. Heading in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+The note has a heading below.
+#+begin_export ia-presenter
+#### LEAK
+#+end_export
+#+end_note
+
+#+begin_slide 7. Nested list in a note
+This should be the only line on the slide.
+#+end_slide
+
+#+begin_note
+- First item
+  - LEAK, nested with four spaces
+- Last item
+#+end_note
+
+* Part B: escapes :noslide:
+
+#+begin_slide 8. Escapes in a note
+This should be the only line on the slide. Read the note on your own screen.
+#+end_slide
+
+#+begin_note
+#+begin_export ia-presenter
+The next line is a plain comment, for comparison.
+
+// PLAIN COMMENT
+
+The next six lines should all be visible to you as notes, without a backslash.
+
+\// starts with two slashes
+
+\# starts with a number sign
+
+\--- starts with three dashes
+
+\> starts with an angle bracket
+
+1\. starts with a number
+
+\| starts with a bar
+#+end_export
+#+end_note
+
+#+begin_slide 9. Escapes on a slide
+Costs $2 or $3\\
+a==b and c==d\\
+2 * 3 * 4 and snake_case_name\\
+<b>not bold</b>\\
+//two slashes
+#+end_slide
+
+#+begin_note
+Each line should look exactly as in the checklist.
+#+end_note
+
+* Part C: lists and mixed content :noslide:
+
+#+begin_slide 10. Nested list, version A
+- Top
+  - Second
+    - Third
+- Top again
+#+end_slide
+
+#+begin_note
+Version A: one tab, then four spaces for each level. This is what the exporter writes now.
+#+end_note
+
+#+begin_slide 11. Nested list, version B
+#+begin_export ia-presenter
+	- Top
+		- Second
+			- Third
+	- Top again
+#+end_export
+#+end_slide
+
+#+begin_note
+Version B: one more tab for each level.
+#+end_note
+
+#+begin_slide 12. Table under text
+Text above.
+
+| Head | Head |
+| a | b |
+
+Text below.
+#+end_slide
+
+#+begin_slide 13. Code under text
+Text above.
+
+#+begin_example
+code line one
+
+code line three
+#+end_example
+
+Text below.
+#+end_slide
+
+#+begin_slide 14. Display math under text
+Text above.
+
+\[ \frac{1}{2} \times 2 = 1 \]
+
+Text below.
+#+end_slide
+
+#+begin_slide 15. Aligned derivation
+\begin{align*}
+EU(T) &= \Pr(G) \times \infty \\
+      &= \infty
+\end{align*}
+#+end_slide
+
+#+begin_slide 16. Logic and subscripts
+- $\neg$ C, \(p \to q\), \(\Box p \lor \Diamond q\)
+- x_{1} and x^{2}
+- *bold*, /italic/, +struck+
+#+end_slide
+
+#+begin_slide 17. Quotation
+#+begin_quote
+First paragraph of the quotation.
+
+Second paragraph.
+#+end_quote
+#+end_slide
+
+* Part D: images and cells :noslide:
+
+#+begin_slide 18. Image under text
+Text above.
+
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 19. Image, size contain
+#+attr_presenter: :size contain
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 20. Image, size cover
+#+attr_presenter: :size cover
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 21. Image as background
+#+attr_presenter: :background true :opacity 40%
+[[file:test image.jpg]]
+
+Text over the image.
+#+end_slide
+
+#+begin_slide 22. Image with a caption
+#+caption: This is the caption
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 23. Two cells :cells yes
+- Left
+- Left
+
+#+begin_center
+Right
+#+end_center
+#+end_slide
+
+#+begin_note
+The list and the word Right should be in separate cells.
+#+end_note
+
+* Part E: layouts :noslide:
+
+#+begin_slide 24. Layout Cover :layout Cover :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 25. Layout Title :layout Title :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 26. Layout Section :layout Section :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 27. Layout Default :layout Default :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 28. Layout Split :layout Split :cells yes
+First cell
+
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 29. Layout Grid :layout Grid :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 30. Layout Columns :layout Columns :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 31. Layout Title-and-Columns :layout Title-and-Columns :cells yes
+First cell
+
+Second cell
+#+end_slide
+
+#+begin_slide 32. Layout Caption :layout Caption :cells yes
+First cell
+
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 33. Layout Caption-Top :layout Caption-Top :cells yes
+First cell
+
+[[file:test image.jpg]]
+#+end_slide
+
+#+begin_slide 34. Layout Image :layout Image :cells yes
+First cell
+
+[[file:test image.jpg]]
+#+end_slide

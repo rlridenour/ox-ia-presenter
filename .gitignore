@@ -21,3 +21,6 @@ dist/
 
 # Exported lectures
 sample-lecture/*.md
+
+# Exported verification deck
+test/verify/*.md

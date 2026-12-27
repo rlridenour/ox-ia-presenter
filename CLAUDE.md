@@ -11,6 +11,9 @@ emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte
 emacs -Q --batch -L . -l ox-ia-presenter sample-lecture/pascal-wager.org -f ox-ia-presenter-export-to-file
 ```
 
+`test/verify/verify.org` is the deck for checking iA Presenter's behavior by eye. Export it the
+same way as the sample. Its raw export blocks bypass the exporter's protections on purpose.
+
 `test/fixtures/pascal-wager.md` is the expected export of the sample. If the sample or the
 format changes on purpose, export again, read the diff, and copy the new file over it.
 Tabs in the fixtures are significant.
@@ -39,6 +42,7 @@ Tabs in the fixtures are significant.
   functions, so check it after major Org upgrades.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.
+- `snake_case` becomes a subscript unless the file has `#+options: ^:{}` (Org's default).
 - Macros do not work on the `#+begin_slide` line (Org does not expand them there).
 
 ## iA Presenter facts

@@ -254,6 +254,20 @@ after
                   "a\n#+begin_export ia-presenter\n⇥# raw *x*\n\ny: 1\n#+end_export")
                  "⇥a\n⇥# raw *x*\n\ny: 1")))
 
+(ert-deftest ox-ia-presenter-raw-markdown-keeps-tabs ()
+  (should (equal (ox-ia-presenter-test-slide
+                  "#+begin_export ia-presenter\n\tone\n\ttwo\n#+end_export")
+                 "⇥one\n⇥two"))
+  (should (equal (ox-ia-presenter-test-slide
+                  "- a\n  #+begin_export ia-presenter\n  x\n    y\n  #+end_export")
+                 "⇥- a\nx\n  y")))
+
+(ert-deftest ox-ia-presenter-titles-are-not-line-escaped ()
+  (should (equal (ox-ia-presenter-test-slide "a" "1. The *first* reason")
+                 "### 1. The **first** reason\n⇥a"))
+  (should (equal (ox-ia-presenter-test-export "* 2. \\(p\\) costs $5\n")
+                 "## 2. \\(p\\) costs \\$5\n")))
+
 ;;; Linter
 
 (ert-deftest ox-ia-presenter-lint-structure ()
