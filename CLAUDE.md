@@ -14,6 +14,8 @@ emacs -Q --batch -L . -l ox-ia-presenter sample-lecture/pascal-wager.org -f ox-i
 `test/verify/verify.org` is the deck for checking iA Presenter's behavior by eye. Export it the
 same way as the sample. Its raw export blocks bypass the exporter's protections on purpose.
 
+The example in `README.org` is tested too.
+
 `test/fixtures/pascal-wager.md` is the expected export of the sample. If the sample or the
 format changes on purpose, export again, read the diff, and copy the new file over it.
 Tabs in the fixtures are significant.
@@ -40,6 +42,7 @@ Tabs in the fixtures are significant.
 - Citations use our own small `ia-presenter` processor, giving (Pascal 1670, 233). Org's
   `basic` writes full names, and `csl` writes HTML here. It calls private `org-cite-basic--`
   functions, so check it after major Org upgrades.
+- An image's caption is a level 4 heading below it.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.
 - `snake_case` becomes a subscript unless the file has `#+options: ^:{}` (Org's default).
@@ -67,8 +70,16 @@ From iA's files:
 - A document is a folder with `text.md`, `info.json`, `assets/`, and `thumb.png` (made by the
   app). Undocumented; copied from a document the app saved.
 
+Checked by the user with a native document:
+- Documents open correctly. Re-exporting keeps the theme, and the app picks up the change even
+  while the document is open.
+- Content blocks, `size`, `background`, and `opacity` work, and so do all the layouts.
+- `$$` math in a note is shown to the audience.
+- Math works next to punctuation but not right after a letter, so `F_{Q}` becomes `$F_{Q}$`.
+- `title:` on a content block is not a visible caption.
+
 Not yet verified:
-- that the app opens our documents, and what it does if one changes while open
-- images, image options, captions, and layouts in a native document
-- whether an image or `$$` math in a note is visible (we drop both)
-- math directly next to punctuation; `$_{Q}$` directly after a letter
+- captions as a `####` heading under the image (from iA's layout guide)
+- math followed directly by a letter, as in `$n$th` (the linter warns)
+- whether an image in a note is visible (we drop it)
+- opening a document on iPad or iPhone

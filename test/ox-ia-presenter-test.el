@@ -226,13 +226,15 @@ after
                   "#+attr_presenter: :size cover :background true\n[[file:img/my cave.png]]" "S")
                  "### S\n![](img/my%20cave.png)\nsize: cover\nbackground: true"))
   (should (equal (ox-ia-presenter-test-slide "#+caption: The /cave/\n[[file:a.png]]")
-                 "![The *cave*](a.png)")))
+                 "![](a.png)\n#### The *cave*")))
 
 (ert-deftest ox-ia-presenter-math ()
   (should (equal (ox-ia-presenter-test-slide "if \\(p \\to q\\) and $r$ then \\[ s\n\\] end")
                  "⇥if $p \\to q$ and $r$ then\n$$s$$\n⇥end"))
   (should (equal (ox-ia-presenter-test-slide "\\( x \\) x_{1} y^{n+1} z_{Q}")
-                 "⇥$x$ x₁ yⁿ⁺¹ z$_{Q}$"))
+                 "⇥$x$ x₁ yⁿ⁺¹ $z_{Q}$"))
+  (should (equal (ox-ia-presenter-test-slide "(F_{Q}) EU_{Q}^{R}, x_{Q}")
+                 "⇥($F_{Q}$) $\\mathrm{EU}_{Q}^{R}$, $x_{Q}$"))
   (should (equal (ox-ia-presenter-test-slide "\\begin{align*}\na &= b \\\\\nc &= d\n\\end{align*}")
                  "$$\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}$$")))
 
@@ -317,7 +319,7 @@ Bind `document' to the exported document's name."
 [[https://x.org/c.png]]
 #+end_slide
 ")
-                  "### S\n/assets/a-b.png\nsize: contain\ntitle: \"A cave\"
+                  "### S\n/assets/a-b.png\nsize: contain\n#### A cave
 /assets/a-b-2.png\n/assets/a-b.png\nhttps://x.org/c.png\n"))
    (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b.png")) "one"))
    (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b-2.png")) "two"))
@@ -378,6 +380,20 @@ Bind `document' to the exported document's name."
                    "#+begin_slide\na\n\n[[file:no.png]]\n#+end_slide\n")
                   "⇥a\n"))))
 
+(ert-deftest ox-ia-presenter-readme-example ()
+  "The example in the README gives the result shown there."
+  (let ((readme (ox-ia-presenter-test-file "../README.org")))
+    (cl-flet ((block-after (name)
+                (string-match (format "#\\+name: %s\n#\\+begin_\\(\\w+\\).*\n" name)
+                              readme)
+                (let ((start (match-end 0))
+                      (end (format "\n#+end_%s" (match-string 1 readme))))
+                  (org-unescape-code-in-string
+                   (substring readme start (string-search end readme start))))))
+      (should (equal (string-trim-right
+                      (ox-ia-presenter-test-export (block-after "example-source")))
+                     (block-after "example-result"))))))
+
 ;;; Linter
 
 (ert-deftest ox-ia-presenter-lint-structure ()
@@ -407,6 +423,9 @@ A[fn:1]
                    "Missing image: missing.png"
                    "Footnotes are not supported yet; this one is left out"
                    "Unknown image option :sise")))
+  (should (equal (mapcar #'car (ox-ia-presenter-test-lint
+                                "#+begin_slide\nthe\\(p\\) x\n\\(n\\)th\n(\\(p\\)), \\(q\\)\n#+end_slide\n"))
+                 '(2 3)))
   (should-not (ox-ia-presenter-test-lint
                "* A :noexport:\n#+begin_note\n| a |\n#+end_note\n")))
 

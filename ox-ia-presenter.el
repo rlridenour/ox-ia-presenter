@@ -48,6 +48,10 @@
   "Heading level of the title of a slide block."
   :type 'integer)
 
+(defcustom ox-ia-presenter-caption-level 4
+  "Heading level of an image's caption, written below the image."
+  :type 'integer)
+
 (defcustom ox-ia-presenter-layouts
   '("Cover" "Title" "Section" "Default" "Split" "Grid" "Columns"
     "Title-and-Columns" "Caption" "Caption-Top" "Image")
@@ -119,6 +123,25 @@ the last export, and :files a list whose cdr collects (NAME . SOURCE).")
 
 (defconst ox-ia-presenter--raw "\uE002"
   "Starts a line of raw Markdown, which is never changed.")
+
+(defconst ox-ia-presenter--script "\uE003"
+  "Surrounds a subscript or superscript that must be written as math.")
+
+(defun ox-ia-presenter--finish-scripts (text)
+  "Turn the marked subscripts and superscripts in TEXT into math.
+The word before one goes inside the dollar signs, because iA Presenter
+does not start math right after a letter."
+  (let ((mark ox-ia-presenter--script) (case-fold-search nil))
+    (replace-regexp-in-string
+     (format "\\([[:alnum:]]*\\)%s\\([^%s]*\\)%s" mark mark mark)
+     (lambda (match)
+       (let* ((parts (save-match-data (split-string match mark)))
+              (base (car parts)))
+         (format "$%s%s$"
+                 (if (length> base 1) (format "\\mathrm{%s}" base) base)
+                 (cadr parts))))
+     ;; Two in a row share one pair of dollar signs.
+     (string-replace (concat mark mark) "" text) t t)))
 
 (defun ox-ia-presenter--mark (marker text)
   "Put MARKER at the start of every line of TEXT."
@@ -356,7 +379,8 @@ INFO is the export state."
                              (org-element-contents content) info))))
        (cells (member (ox-talk-option slide "cells") '("yes" "t" "true")))
        (layout (org-string-nw-p (ox-talk-option slide "layout"))))
-    (string-join
+    (ox-ia-presenter--finish-scripts
+     (string-join
      (delq nil
            (append
             (list (and layout (concat "Layout: " layout))
@@ -365,7 +389,7 @@ INFO is the export state."
             (mapcar #'ox-ia-presenter--in-note
                     (ox-ia-presenter--strings
                      (org-element-contents notes) info))))
-     "\n\n")))
+     "\n\n"))))
 
 (defun ox-ia-presenter--template (contents info)
   "Return the whole document.
@@ -602,10 +626,11 @@ iA Presenter has no underlining."
 
 (defun ox-ia-presenter--script (contents table operator)
   "Convert CONTENTS with the characters in TABLE, or else to math.
-OPERATOR is \"_\" or \"^\".  Characters are preferred, because iA Presenter
-wants a space before a dollar sign that starts math."
+OPERATOR is \"_\" or \"^\".  Characters are preferred, because they
+also work next to other text."
   (let ((characters (mapcar (lambda (c) (cdr (assq c table))) contents)))
-    (if (memq nil characters) (format "$%s{%s}$" operator contents)
+    (if (memq nil characters) (concat ox-ia-presenter--script operator "{" contents "}"
+                                         ox-ia-presenter--script)
       (apply #'string characters))))
 
 (defun ox-ia-presenter--subscript (_object contents _info)
@@ -697,16 +722,12 @@ INFO is the export state."
          (options (and parent
                        (org-export-read-attribute :attr_presenter parent)))
          (local (string= type "file")))
-    (when (and ox-ia-presenter--document caption (not (plist-get options :title)))
-      (setq options (append options
-                            (list :title (format "\"%s\"" (string-replace
-                                                         "\"" "'" caption))))))
     (concat
      ox-ia-presenter--break
      ox-ia-presenter--shown
      (cond
       ((null ox-ia-presenter--document)
-       (format "![%s](%s)" (or caption "")
+       (format "![](%s)"
                ;; Parentheses would end the link early.
                (replace-regexp-in-string
                 "[ ()]" (lambda (c) (format "%%%02X" (string-to-char c))) path)))
@@ -718,6 +739,9 @@ INFO is the export state."
               concat (concat ox-ia-presenter--break ox-ia-presenter--shown
                              (format "%s: %s" (substring (symbol-name key) 1)
                                      value)))
+     (and (org-string-nw-p caption)
+          (concat ox-ia-presenter--break ox-ia-presenter--shown
+                  (make-string ox-ia-presenter-caption-level ?#) " " caption))
      ox-ia-presenter--break)))
 
 (defun ox-ia-presenter--link (link desc info)
@@ -859,6 +883,16 @@ STYLE is a pair of strings or nil.  INFO is the export state."
       (when hidden
         (warn-about "%s inside a note block is left out; the audience would see it"
                     hidden))
+      (when (and within (eq type 'latex-fragment)
+                 (not (ox-ia-presenter--display-math-p element))
+                 (save-excursion
+                   (or (progn (goto-char (org-element-begin element))
+                              (looking-back "[[:alnum:]]" (1- (point))))
+                       (progn (goto-char (org-element-end element))
+                              (and (eq 0 (or (org-element-post-blank element) 0))
+                                   (looking-at-p "[[:alnum:]]"))))))
+        (warn-about "Math touching a letter or digit may not render: %s"
+                    (org-element-property :value element)))
       (when (and within (eq type 'footnote-reference))
         (warn-about "Footnotes are not supported yet; this one is left out"))
       (when (and (equal within "slide") (eq type 'link)

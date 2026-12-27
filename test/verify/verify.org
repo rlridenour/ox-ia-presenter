@@ -298,14 +298,12 @@ Second cell
 #+end_slide
 
 #+begin_slide 32. Layout Caption :layout Caption :cells yes
-First cell
-
+#+caption: This is the caption
 [[file:test image.jpg]]
 #+end_slide
 
 #+begin_slide 33. Layout Caption-Top :layout Caption-Top :cells yes
-First cell
-
+#+caption: This is the caption
 [[file:test image.jpg]]
 #+end_slide
 

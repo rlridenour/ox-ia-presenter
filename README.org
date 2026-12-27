@@ -1,0 +1,162 @@
+#+title: ox-ia-presenter
+#+options: ^:{}
+
+Export an Org lecture to [[https://ia.net/presenter][iA Presenter]].
+
+One Org file holds three kinds of text: slides for the audience, notes for you, and prose for
+a printed handout. This package exports the slides, notes, and headlines, and leaves the
+handout text out.
+
+* Example
+
+#+name: example-source
+#+begin_src org
+,#+title: Plato's Republic
+,#+author: Dr. Ridenour
+,#+options: date:nil
+
+,* The Divided Line
+
+This paragraph is for the handout. It is not exported.
+
+,#+begin_slide Four states of mind
+- Imagination
+- Belief
+- Thought
+- Understanding
+,#+end_slide
+
+,#+begin_note
+Go slowly here. Ask which state of mind
+they think they are in *right now*.
+,#+end_note
+#+end_src
+
+This gives three slides. Here =⇥= stands for a tab, which iA Presenter uses to mark the text
+that the audience sees.
+
+#+name: example-result
+#+begin_example
+# Plato's Republic
+⇥Dr. Ridenour
+
+---
+
+## The Divided Line
+
+---
+
+### Four states of mind
+⇥- Imagination
+⇥- Belief
+⇥- Thought
+⇥- Understanding
+
+Go slowly here. Ask which state of mind they think they are in **right now**.
+#+end_example
+
+* Setup
+
+You need macOS, iA Presenter, Org 9.7 or later, and Emacs 29.1 or later. It has been tested
+only with iA Presenter 2.1.7, Org 9.8.7, and Emacs 31.1.
+
+#+name: setup
+#+begin_src emacs-lisp
+(use-package ox-ia-presenter
+  :load-path "~/github/ox-ia-presenter"
+  :after ox
+  :custom
+  ;; Optional: export to iCloud, to present from an iPad or iPhone.
+  (ox-ia-presenter-document-directory
+   "~/Library/Mobile Documents/iCloud~net~ia~presenter/Documents"))
+#+end_src
+
+Without the =:custom= part, a document goes next to its Org file.
+
+* Exporting
+
+Type =C-c C-e p=, then:
+
+| Key | Result                                                      |
+|-----+-------------------------------------------------------------|
+| =o= | an iA Presenter document, opened in the app                 |
+| =d= | an iA Presenter document                                    |
+| =c= | Markdown on the clipboard, to paste into a presentation     |
+| =p= | a Markdown file                                             |
+| =P= | Markdown in an Emacs buffer                                 |
+
+Use a document unless you have a reason not to. The other three leave out images, in effect,
+because iA Presenter does not show them from pasted Markdown. Avoid the app's File > Import: it
+starts a new slide at every heading.
+
+You can export again at any time, even while the document is open in the app. The theme, the
+settings, and any images you added in the app stay. Edit the text in Org, not in the app: if
+you do edit it in the app, the next export asks first, and keeps a copy of the text it replaces.
+
+* Writing slides
+
+- The title slide shows the =title=, =subtitle=, =author=, =institute=, and =date= keywords. Use
+  =\\= to start a new line. Leave something out with, for example, =#+options: date:nil=.
+- Each level 1 or 2 headline makes a slide. Tag it =:noslide:= to prevent that. Deeper headlines
+  belong to the handout.
+- Each =slide= block makes a slide, titled by the rest of the =#+begin_slide= line. The title may
+  be empty.
+- A =note= block belongs to the slide before it, or to the slide block it is inside.
+- Everything else is handout text, including lists, tables, and images outside a slide block.
+
+*Never put a headline inside a slide or note block.* Org then stops seeing the block at all. The
+exporter refuses such a file and lists the lines to fix.
+
+** Options
+
+Put these after the title on the =#+begin_slide= line:
+
+- =:layout NAME= chooses a layout: Cover, Title, Section, Default, Split, Grid, Columns,
+  Title-and-Columns, Caption, Caption-Top, or Image.
+- =:cells yes= puts each part of the slide in its own cell, so that iA Presenter can arrange them
+  side by side.
+
+Images take a caption and options:
+
+#+begin_src org
+,#+caption: The prisoners
+,#+attr_presenter: :size cover :opacity 40%
+[[file:img/cave.png]]
+#+end_src
+
+The image options are =size=, =x=, =y=, =background=, =filter=, =opacity=, =title=, =alt=, and
+=class=.
+
+For anything else, write iA Presenter's own Markdown in a =#+begin_export ia-presenter= block. It
+is passed on untouched, so start a line with a real tab to show it on the slide.
+
+** Good to know
+
+- iA Presenter shows images, tables, code, and display math to the audience even from a note. The
+  exporter leaves them out of notes and warns you.
+- A table's first row is its header.
+- Citations such as =[cite:@pascal1670 233]= become (Pascal 1670, 233).
+- Footnotes are not supported yet. They are left out, with a warning.
+- Math does not render when it touches a letter. The linter warns about it.
+- Org reads =snake_case= as a subscript. Add =#+options: ^:{}= if you use such words.
+- Macros work everywhere except on the =#+begin_slide= line.
+
+* Checking a file
+
+=M-x ox-ia-presenter-lint= lists problems with links to their lines: headlines inside blocks,
+unclosed blocks, missing images, content that notes will lose, and unknown options. Exporting
+runs it for you.
+
+* Settings
+
+See =M-x customize-group RET ox-ia-presenter=. You can change the heading levels, the theme of new
+documents (=ox-ia-presenter-template=, Helvetica by default), and the citation processor.
+
+* Development
+
+=ox-talk-core.el= sorts a document into slides, notes, and handout text, and knows nothing about
+iA Presenter, so that other exporters can use it. Run the tests with:
+
+#+begin_src sh
+emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
+#+end_src
