@@ -76,10 +76,9 @@ Checked by the user with a native document:
 - Content blocks, `size`, `background`, and `opacity` work, and so do all the layouts.
 - `$$` math in a note is shown to the audience.
 - Math works next to punctuation but not right after a letter, so `F_{Q}` becomes `$F_{Q}$`.
-- `title:` on a content block is not a visible caption.
+- `title:` on a content block is not a visible caption. A `####` heading under the image is.
 
 Not yet verified:
-- captions as a `####` heading under the image (from iA's layout guide)
 - math followed directly by a letter, as in `$n$th` (the linter warns)
 - whether an image in a note is visible (we drop it)
 - opening a document on iPad or iPhone
