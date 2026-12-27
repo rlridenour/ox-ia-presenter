@@ -22,6 +22,7 @@
 ;;; Code:
 
 (require 'cl-lib)
+(require 'json)
 (require 'oc-basic)
 (require 'ox-md)
 (require 'ox-talk-core)
@@ -75,6 +76,33 @@ HTML in this backend, and its `basic' processor writes full names.  A
 (defcustom ox-ia-presenter-application "iA Presenter"
   "Name of the macOS application that opens exported files."
   :type 'string)
+
+(defcustom ox-ia-presenter-document-directory nil
+  "Folder for exported iA Presenter documents.
+If nil, a document goes next to its Org file.  To present from an iPad
+or iPhone, use a folder that syncs, such as iA Presenter's own:
+\"~/Library/Mobile Documents/iCloud~net~ia~presenter/Documents\"."
+  :type '(choice (const :tag "Next to the Org file" nil) directory))
+
+(defcustom ox-ia-presenter-template "helvetica"
+  "Theme of a new document: a theme's name in lower case.
+Changing the theme in the app is safe; later exports keep it."
+  :type 'string)
+
+(defcustom ox-ia-presenter-preset "Light"
+  "Theme preset of a new document."
+  :type 'string)
+
+(defcustom ox-ia-presenter-state-file
+  (locate-user-emacs-file "ox-ia-presenter-state.eld")
+  "File recording what was last exported to each document.
+It is how an export can tell that a document was edited in the app."
+  :type 'file)
+
+(defvar ox-ia-presenter--document nil
+  "Non-nil while exporting to a native document.
+A plist: :directory is its assets folder, :ours the names of images from
+the last export, and :files a list whose cdr collects (NAME . SOURCE).")
 
 (defconst ox-ia-presenter--slide-options '("layout" "cells")
   "Options allowed on a \"#+begin_slide\" line.")
@@ -223,9 +251,13 @@ after includes):\n%s"
   '(?p "Export to iA Presenter"
        ((?P "To temporary buffer"
             (lambda (a s v b) (ox-ia-presenter-export-to-buffer a s v b)))
-        (?p "To file"
+        (?p "To Markdown file"
             (lambda (a s v b) (ox-ia-presenter-export-to-file a s v b)))
-        (?o "To file and open"
+        (?c "To clipboard"
+            (lambda (a s v b) (ox-ia-presenter-copy a s v b)))
+        (?d "To document"
+            (lambda (a s v b) (ox-ia-presenter-export-to-document a s v b)))
+        (?o "To document and open"
             (lambda (a s v b) (ox-ia-presenter-export-and-open a s v b)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
@@ -661,16 +693,27 @@ INFO is the export state."
                      ((file-name-absolute-p path) (expand-file-name path))
                      (t path)))
          (caption (and parent (org-export-get-caption parent)))
+         (caption (and caption (string-trim (org-export-data caption info))))
          (options (and parent
-                       (org-export-read-attribute :attr_presenter parent))))
+                       (org-export-read-attribute :attr_presenter parent)))
+         (local (string= type "file")))
+    (when (and ox-ia-presenter--document caption (not (plist-get options :title)))
+      (setq options (append options
+                            (list :title (format "\"%s\"" (string-replace
+                                                         "\"" "'" caption))))))
     (concat
      ox-ia-presenter--break
      ox-ia-presenter--shown
-     (format "![%s](%s)"
-             (if caption (string-trim (org-export-data caption info)) "")
-             ;; Parentheses would end the link early.
-             (replace-regexp-in-string
-              "[ ()]" (lambda (c) (format "%%%02X" (string-to-char c))) path))
+     (cond
+      ((null ox-ia-presenter--document)
+       (format "![%s](%s)" (or caption "")
+               ;; Parentheses would end the link early.
+               (replace-regexp-in-string
+                "[ ()]" (lambda (c) (format "%%%02X" (string-to-char c))) path)))
+      ;; In a document, an image is a \"content block\": its path on a line.
+      ((not local) path)
+      (t (concat "/assets/"
+                 (ox-ia-presenter--asset-name (expand-file-name path)))))
      (cl-loop for (key value) on options by #'cddr
               concat (concat ox-ia-presenter--break ox-ia-presenter--shown
                              (format "%s: %s" (substring (symbol-name key) 1)
@@ -685,7 +728,12 @@ targets may be in the handout."
         (path (org-element-property :path link))
         (desc (org-string-nw-p desc)))
     (cond
-     ((ox-ia-presenter--image-p link) (ox-ia-presenter--image link info))
+     ((ox-ia-presenter--image-p link)
+      ;; A document can't hold a missing image.  The linter reports it.
+      (if (and ox-ia-presenter--document (string= type "file")
+               (not (file-exists-p path)))
+          ox-ia-presenter--break
+        (ox-ia-presenter--image link info)))
      ((org-export-custom-protocol-maybe link desc 'md info))
      ((member type '("http" "https" "mailto"))
       (let ((url (concat type ":" path)))
@@ -929,20 +977,201 @@ ASYNC, SUBTREEP, VISIBLE-ONLY, BODY-ONLY, and EXT-PLIST are as in
       async subtreep visible-only body-only ext-plist)))
 
 ;;;###autoload
+(defun ox-ia-presenter-copy (&optional _async subtreep visible-only body-only ext-plist)
+  "Copy the current buffer's iA Presenter Markdown to the clipboard.
+Paste it into an open presentation.  Pasting keeps the slides as they
+are; the app's Import command starts a new slide at every heading.
+Images do not work this way: use `ox-ia-presenter-export-to-document'.
+SUBTREEP, VISIBLE-ONLY, BODY-ONLY, and EXT-PLIST are as in
+`org-export-as'."
+  (interactive)
+  (ox-ia-presenter--lint-before-export)
+  (kill-new (org-export-as 'ia-presenter subtreep visible-only body-only ext-plist))
+  (message "Copied; paste it into iA Presenter"))
+
+;;; Native documents
+
+;; A document is a folder: text.md, info.json (theme and settings), assets/,
+;; and a thumbnail that the app makes.  iA does not document this; it was
+;; copied from a document saved by version 2.1.7.
+
+(defun ox-ia-presenter--read-state ()
+  "Return the saved alist of (DOCUMENT . PLIST)."
+  (when (file-readable-p ox-ia-presenter-state-file)
+    (with-temp-buffer
+      (insert-file-contents ox-ia-presenter-state-file)
+      (ignore-errors (read (current-buffer))))))
+
+(defun ox-ia-presenter--write-state (document plist)
+  "Record PLIST as the state of DOCUMENT after an export."
+  (let ((state (cons (cons document plist)
+                     (assoc-delete-all document (ox-ia-presenter--read-state))))
+        (coding-system-for-write 'utf-8-unix)
+        print-length print-level)
+    (make-directory (file-name-directory ox-ia-presenter-state-file) t)
+    (with-temp-file ox-ia-presenter-state-file
+      (prin1 state (current-buffer))
+      (insert "\n"))))
+
+(defun ox-ia-presenter--file-text (file)
+  "Return the text of FILE."
+  (with-temp-buffer
+    (let ((coding-system-for-read 'utf-8))
+      (insert-file-contents file))
+    (buffer-string)))
+
+(defun ox-ia-presenter--hash (text)
+  "Return a hash of TEXT, ignoring blank space at its end."
+  (secure-hash 'sha1 (string-trim-right text) nil nil nil))
+
+(defun ox-ia-presenter--same-file-p (a b)
+  "Non-nil if files A and B have the same contents."
+  (cl-flet ((bytes (file) (with-temp-buffer
+                            (set-buffer-multibyte nil)
+                            (insert-file-contents-literally file)
+                            (secure-hash 'sha1 (current-buffer)))))
+    (and (= (file-attribute-size (file-attributes a))
+            (file-attribute-size (file-attributes b)))
+         (string= (bytes a) (bytes b)))))
+
+(defun ox-ia-presenter--asset-name (source)
+  "Return the name in assets/ for the image file SOURCE, and record it.
+The name has no spaces.  It never takes the place of a different image,
+whether from this export or added to the document in the app."
+  (let ((files (plist-get ox-ia-presenter--document :files)))
+    (or (car (rassoc source (cdr files)))
+        (let* ((directory (plist-get ox-ia-presenter--document :directory))
+               (ours (plist-get ox-ia-presenter--document :ours))
+               (file (file-name-nondirectory source))
+               (base (replace-regexp-in-string "[^[:alnum:]._-]+" "-"
+                                               (file-name-base file)))
+               (extension (file-name-extension file t))
+               (name (concat base extension))
+               (count 1))
+          (while (or (assoc name (cdr files))
+                     (let ((existing (expand-file-name name directory)))
+                       (and (file-exists-p existing)
+                            (not (member name ours))
+                            (not (ox-ia-presenter--same-file-p existing source)))))
+            (setq count (1+ count)
+                  name (format "%s-%d%s" base count extension)))
+          (push (cons name source) (cdr files))
+          name))))
+
+(defun ox-ia-presenter--keep-app-edits (document text-file recorded)
+  "Protect text in TEXT-FILE that was not written by the last export.
+DOCUMENT is its folder.  RECORDED is the hash saved by that export, or
+nil.  If the text differs, ask before going on, then save a copy next to
+DOCUMENT."
+  (let ((old (ox-ia-presenter--file-text text-file)))
+    (unless (equal recorded (ox-ia-presenter--hash old))
+      (let ((question
+             (if recorded
+                 (format "%s was edited in iA Presenter since the last export.  \
+Replace its text? (A copy is kept) " (file-name-nondirectory document))
+               (format "%s exists, but was not exported from this Emacs.  \
+Replace its text? (A copy is kept) " (file-name-nondirectory document)))))
+        (when noninteractive (user-error "%s" question))
+        (unless (yes-or-no-p question) (user-error "Export cancelled")))
+      (let ((copy (format "%s-replaced-%s.md" (file-name-sans-extension document)
+                          (format-time-string "%Y%m%d-%H%M%S"))))
+        (copy-file text-file copy)
+        (message "Kept the replaced text in %s" copy)))))
+
+(defun ox-ia-presenter--write-text (file text)
+  "Write TEXT to FILE as UTF-8, with its tabs intact."
+  (let ((coding-system-for-write 'utf-8-unix))
+    (write-region text nil file nil 'silent)))
+
+(defun ox-ia-presenter--info-json ()
+  "Return the contents of info.json for a new document."
+  (concat
+   (let ((json-encoding-pretty-print t))
+     (json-encode
+      `(("creatorIdentifier" . "net.ia.presenter")
+        ("net.ia.presenter" . (("preset" . ,ox-ia-presenter-preset)
+                               ("template" . ,ox-ia-presenter-template)))
+        ("transient" . :json-false)
+        ("type" . "net.daringfireball.markdown")
+        ("version" . 2))))
+   "\n"))
+
+(defun ox-ia-presenter--document-name (subtreep)
+  "Return the absolute name of the document to export to.
+SUBTREEP is as in `org-export-output-file-name'."
+  (let ((name (org-export-output-file-name ".iapresenter" subtreep)))
+    (directory-file-name
+     (if ox-ia-presenter-document-directory
+         (expand-file-name (file-name-nondirectory name)
+                           ox-ia-presenter-document-directory)
+       (expand-file-name name)))))
+
+;;;###autoload
+(defun ox-ia-presenter-export-to-document
+    (&optional _async subtreep visible-only body-only ext-plist)
+  "Export the current buffer to an iA Presenter document, images included.
+Exporting again replaces only the text and the images that came from
+Org.  The theme and settings chosen in the app, and images added there,
+stay.  If the text was edited in the app, ask first and keep a copy.
+
+SUBTREEP, VISIBLE-ONLY, BODY-ONLY, and EXT-PLIST are as in
+`org-export-as'.  Return the document's name."
+  (interactive)
+  (ox-ia-presenter--lint-before-export)
+  (let* ((document (ox-ia-presenter--document-name subtreep))
+         (assets (expand-file-name "assets" document))
+         (text-file (expand-file-name "text.md" document))
+         (info-file (expand-file-name "info.json" document))
+         (state (cdr (assoc document (ox-ia-presenter--read-state))))
+         (ours (plist-get state :assets))
+         (files (list 'files))
+         (text (let ((ox-ia-presenter--document
+                      (list :directory assets :ours ours :files files)))
+                 (org-export-as 'ia-presenter subtreep visible-only
+                                body-only ext-plist))))
+    (when (and (file-exists-p document) (not (file-directory-p document)))
+      (user-error "%s is a single file, not a folder; move it away first" document))
+    ;; Ask before anything is changed.
+    (when (and (file-exists-p text-file)
+               (not (string= (ox-ia-presenter--hash text)
+                             (ox-ia-presenter--hash
+                              (ox-ia-presenter--file-text text-file)))))
+      (ox-ia-presenter--keep-app-edits document text-file (plist-get state :hash)))
+    (make-directory assets t)
+    (pcase-dolist (`(,name . ,source) (cdr files))
+      (let ((target (expand-file-name name assets)))
+        (unless (and (file-exists-p target)
+                     (ox-ia-presenter--same-file-p source target))
+          (copy-file source target t))))
+    (unless (file-exists-p info-file)
+      (ox-ia-presenter--write-text info-file (ox-ia-presenter--info-json)))
+    (ox-ia-presenter--write-text text-file text)
+    ;; Images from an earlier export that are gone from the Org file, unless
+    ;; the app's settings use them, as for a logo.
+    (let ((settings (ox-ia-presenter--file-text info-file)))
+      (dolist (name ours)
+        (unless (or (assoc name (cdr files))
+                    (string-search name settings))
+          (let ((old (expand-file-name name assets)))
+            (when (file-exists-p old) (delete-file old))))))
+    (ox-ia-presenter--write-state
+     document (list :hash (ox-ia-presenter--hash text)
+                    :assets (mapcar #'car (cdr files))))
+    (message "Wrote %s" document)
+    document))
+
+;;;###autoload
 (defun ox-ia-presenter-export-and-open
     (&optional async subtreep visible-only body-only ext-plist)
-  "Export the current buffer to a file and open it in iA Presenter.
-With ASYNC, only export.  SUBTREEP, VISIBLE-ONLY, BODY-ONLY, and
-EXT-PLIST are as in `org-export-to-file'."
+  "Export to an iA Presenter document and open it in the app.
+The arguments are as in `ox-ia-presenter-export-to-document'."
   (interactive)
-  (let ((file (ox-ia-presenter-export-to-file
-               async subtreep visible-only body-only ext-plist)))
-    (unless async
-      (unless (eq 0 (call-process "open" nil nil nil
-                                  "-a" ox-ia-presenter-application
-                                  (expand-file-name file)))
-        (user-error "Could not open %s in %s" file ox-ia-presenter-application))
-      file)))
+  (let ((document (ox-ia-presenter-export-to-document
+                   async subtreep visible-only body-only ext-plist)))
+    (unless (eq 0 (call-process "open" nil nil nil
+                                "-a" ox-ia-presenter-application document))
+      (user-error "Could not open %s in %s" document ox-ia-presenter-application))
+    document))
 
 (provide 'ox-ia-presenter)
 ;;; ox-ia-presenter.el ends here

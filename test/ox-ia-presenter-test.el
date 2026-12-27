@@ -270,6 +270,114 @@ after
   (should (equal (ox-ia-presenter-test-export "* 2. \\(p\\) costs $5\n")
                  "## 2. $p$ costs \\$5\n")))
 
+;;; Native documents
+
+(defmacro ox-ia-presenter-test-with-document (&rest body)
+  "Run BODY in a new folder with images, in an Org buffer visiting talk.org.
+Bind `document' to the exported document's name."
+  `(let* ((folder (file-name-as-directory (make-temp-file "ox-ia" t)))
+          (document (concat folder "talk.iapresenter"))
+          (ox-ia-presenter-state-file (concat folder "state/state.eld"))
+          (org-inhibit-startup t)
+          (buffer (find-file-noselect (concat folder "talk.org"))))
+     (unwind-protect
+         (with-current-buffer buffer
+           (make-directory "img")
+           (write-region "one" nil "a b.png")
+           (write-region "two" nil "img/a b.png")
+           ,@body)
+       (with-current-buffer buffer (set-buffer-modified-p nil))
+       (kill-buffer buffer)
+       (delete-directory folder t))))
+
+(defun ox-ia-presenter-test-document (org)
+  "Replace the buffer with ORG, export it, and return the text.md with ⇥."
+  (erase-buffer)
+  (insert org)
+  (ox-ia-presenter-test-visible
+   (ox-ia-presenter-test-read
+    (concat (ox-ia-presenter-export-to-document) "/text.md"))))
+
+(defun ox-ia-presenter-test-read (file)
+  "Return the contents of FILE."
+  (with-temp-buffer (insert-file-contents file) (buffer-string)))
+
+(ert-deftest ox-ia-presenter-document-new ()
+  (ox-ia-presenter-test-with-document
+   (should (equal (ox-ia-presenter-test-document
+                   "#+begin_slide S
+#+caption: A cave
+#+attr_presenter: :size contain
+[[file:a b.png]]
+
+[[file:img/a b.png]]
+
+[[file:a b.png]]
+
+[[https://x.org/c.png]]
+#+end_slide
+")
+                  "### S\n/assets/a-b.png\nsize: contain\ntitle: \"A cave\"
+/assets/a-b-2.png\n/assets/a-b.png\nhttps://x.org/c.png\n"))
+   (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b.png")) "one"))
+   (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b-2.png")) "two"))
+   (let ((info (json-parse-string
+                (ox-ia-presenter-test-read (concat document "/info.json"))
+                :false-object 'false)))
+     (should (eq (gethash "transient" info) 'false))
+     (should (equal (gethash "template" (gethash "net.ia.presenter" info))
+                    "helvetica")))))
+
+(ert-deftest ox-ia-presenter-document-again ()
+  (ox-ia-presenter-test-with-document
+   (ox-ia-presenter-test-document "#+begin_slide\n[[file:a b.png]]\n#+end_slide\n")
+   ;; The user picks a theme and adds an image in the app.
+   (write-region "{\"mine\": 1}" nil (concat document "/info.json"))
+   (write-region "added" nil (concat document "/assets/added.png"))
+   (write-region "changed" nil "a b.png")
+   (ox-ia-presenter-test-document
+    "#+begin_slide\nx\n\n[[file:a b.png]]\n#+end_slide\n")
+   (should (equal (ox-ia-presenter-test-read (concat document "/info.json"))
+                  "{\"mine\": 1}"))
+   (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b.png"))
+                  "changed"))
+   ;; An image dropped from the Org file goes; the user's own stays.
+   (ox-ia-presenter-test-document "* A\n")
+   (should (equal (directory-files (concat document "/assets") nil "png")
+                  '("added.png")))))
+
+(ert-deftest ox-ia-presenter-document-keeps-foreign-image ()
+  (ox-ia-presenter-test-with-document
+   (ox-ia-presenter-test-document "* A\n")
+   (write-region "added" nil (concat document "/assets/a-b.png"))
+   (should (equal (ox-ia-presenter-test-document
+                   "#+begin_slide\n[[file:a b.png]]\n#+end_slide\n")
+                  "/assets/a-b-2.png\n"))
+   (should (equal (ox-ia-presenter-test-read (concat document "/assets/a-b.png"))
+                  "added"))))
+
+(ert-deftest ox-ia-presenter-document-edited-in-app ()
+  (ox-ia-presenter-test-with-document
+   (ox-ia-presenter-test-document "* A\n")
+   (write-region "edited" nil (concat document "/text.md"))
+   (let ((noninteractive nil) (inhibit-message t))
+     (cl-letf (((symbol-function 'yes-or-no-p) #'ignore)
+               ((symbol-function 'ox-ia-presenter--show-problems) #'ignore))
+       (should-error (ox-ia-presenter-test-document "* B\n") :type 'user-error)
+       (should (equal (ox-ia-presenter-test-read (concat document "/text.md"))
+                      "edited")))
+     (cl-letf (((symbol-function 'yes-or-no-p) (lambda (_) t)))
+       (should (equal (ox-ia-presenter-test-document "* B\n") "## B\n"))
+       (should (equal (ox-ia-presenter-test-read
+                       (car (directory-files folder t "replaced")))
+                      "edited"))))))
+
+(ert-deftest ox-ia-presenter-document-omits-missing-image ()
+  (ox-ia-presenter-test-with-document
+   (should (equal (ox-ia-presenter-test-document
+                   "#+begin_slide\na\n\n[[file:no.png]]\n#+end_slide\n")
+                  "⇥a\n"))))
+
 ;;; Linter
 
 (ert-deftest ox-ia-presenter-lint-structure ()

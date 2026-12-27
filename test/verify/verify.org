@@ -11,7 +11,7 @@ This should be the only line on the slide.
 #+begin_note
 The note has an image below.
 #+begin_export ia-presenter
-![LEAK](test%20image.jpg)
+/assets/test-image.jpg
 #+end_export
 #+end_note
 
@@ -48,7 +48,7 @@ This should be the only line on the slide.
 #+begin_note
 The note has display math below.
 #+begin_export ia-presenter
-\[ LEAK \to p \]
+$$LEAK \to p$$
 #+end_export
 #+end_note
 
@@ -190,6 +190,8 @@ EU(T) &= \Pr(G) \times \infty \\
 
 #+begin_slide 16. Logic and subscripts
 - $\neg$ C, \(p \to q\), \(\Box p \lor \Diamond q\)
+- Next to punctuation: (\(p\)), \(q\); \(r\).
+- F_{Q}, which has no Unicode form
 - x_{1} and x^{2}
 - *bold*, /italic/, +struck+
 #+end_slide

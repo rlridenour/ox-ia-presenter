@@ -23,7 +23,7 @@ Tabs in the fixtures are significant.
 - `ox-talk-core.el`: sorts a parsed document into slides, notes, and handout text, and finds
   broken blocks. Must stay free of anything specific to iA Presenter; a handout exporter
   will reuse it.
-- `ox-ia-presenter.el`: backend, linter, commands. The parse-tree filter rebuilds the tree
+- `ox-ia-presenter.el`: backend, linter, commands, native documents. The parse-tree filter rebuilds the tree
   with only slides, so handout text is never converted.
 - Converters mark lines that iA Presenter shows without a tab (images, tables, code, display
   math). On slides those lines get no tab; in notes they are dropped. New converters must
@@ -43,19 +43,32 @@ Tabs in the fixtures are significant.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.
 - `snake_case` becomes a subscript unless the file has `#+options: ^:{}` (Org's default).
+- The native document is the main route. Re-export replaces `text.md` and our own images, and
+  keeps `info.json` and anything added in the app. Hashes of the last export are kept in
+  `ox-ia-presenter-state-file`, not in the document, since the app may drop unknown files.
+- If `text.md` was edited in the app, ask, then keep a copy as `NAME-replaced-DATE.md`.
 - Macros do not work on the `#+begin_slide` line (Org does not expand them there).
 
-## iA Presenter facts
+## iA Presenter facts (2.1.7)
 
-Known, from iA's documentation or the files inside the app (2.1.7):
-- `Layout: NAME` exists; names and examples are in the app's `Contents/Resources/layouts.json`.
-- Table syntax has a divider row under the first row.
-- The Markdown importer splits at headings; on iPad and iPhone it imports only text.
+Checked by the user in the app, by pasting `test/verify/verify.md`:
+- In a note, tables, code blocks, and headings are shown to the audience. Footnotes and
+  nested lists (four spaces) are not.
+- Only `$...$` and `$$...$$` render. `\(...\)` and `\[...\]` do not, despite iA's guide.
+- The escapes `\//`, `\#`, `\---`, `\>`, `\|`, `\$`, `\==`, `\<` work. `//` lines are comments.
+- Nested lists work with either four spaces or a tab per level, after the first tab.
+- Tables and code work untabbed, directly under a tabbed line. `:cells yes` works.
+- `![](path)` images do not show when pasted; content blocks (`/assets/x.png`) do.
+- File > Import starts a slide at every heading and also at `---`, so it is unusable for our
+  files. Paste, or use the native document.
 
-Not yet verified in the app (milestone 2):
-- what is visible without a tab from inside a note
-- the escapes `\//`, `\#`, `\---`, `\$`, `\==`
-- nested lists: we write a tab, then four spaces per level
-- untabbed tables, code, and display math directly under a tabbed line
-- image option lines; how each layout looks
-- whether `open -a "iA Presenter" file.md` opens a Markdown file
+From iA's files:
+- `Layout: NAME` exists; see the app's `Contents/Resources/layouts.json`.
+- A document is a folder with `text.md`, `info.json`, `assets/`, and `thumb.png` (made by the
+  app). Undocumented; copied from a document the app saved.
+
+Not yet verified:
+- that the app opens our documents, and what it does if one changes while open
+- images, image options, captions, and layouts in a native document
+- whether an image or `$$` math in a note is visible (we drop both)
+- math directly next to punctuation; `$_{Q}$` directly after a letter

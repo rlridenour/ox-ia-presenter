@@ -24,3 +24,6 @@ sample-lecture/*.md
 
 # Exported verification deck
 test/verify/*.md
+
+# Exported documents
+*.iapresenter
