@@ -20,8 +20,8 @@
 	- Game: Coin toss
 	- Win: \$2
 	- Pay to play?
-	- \(\Pr(W) \times\) Payoff
-	- \(\frac{1}{2} \times 2 = 1\)
+	- $\Pr(W) \times$ Payoff
+	- $\frac{1}{2} \times 2 = 1$
 
 ---
 
@@ -46,7 +46,7 @@
 ---
 
 	- EU(C) = Pr(C) x Payoff + Pr($\neg$ C) x Cost
-	- \(1 - .01 = .99\)
+	- $1 - .01 = .99$
 	- Apply to God?
 
 ---
@@ -105,9 +105,9 @@
 ---
 
 ### Expected Utility
-	- EU(C) = \(Pr(C) \times\) Payoff + \(\Pr(\neg C) \times \) Cost
-	- EU(T) = \(Pr(G) \times  \infty + Pr(\neg G) \times -20 = \infty - 10 = \infty \)
-	- EU(A) = \(Pr(A) \times \P(\neg G) + \infty + Pr(\neg A) x 20 = \neg \infty + 10  = \neg \infty\)
+	- EU(C) = $Pr(C) \times$ Payoff + $\Pr(\neg C) \times$ Cost
+	- EU(T) = $Pr(G) \times  \infty + Pr(\neg G) \times -20 = \infty - 10 = \infty$
+	- EU(A) = $Pr(A) \times \P(\neg G) + \infty + Pr(\neg A) x 20 = \neg \infty + 10  = \neg \infty$
 
 - Remember that the expected utility of a choice is the probability that the choice is correct times the payoff, plus the probability that it's not correct times the cost.
 - In religious terms, the expected utility of believing in God is the probability that God exists times the payoff, which is infinity, plus the probability that God does not exist times the cost, which I'll place at 20 units of happiness.

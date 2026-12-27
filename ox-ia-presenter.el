@@ -560,13 +560,29 @@ iA Presenter has no underlining."
     (if (string-match-p "`" value) (format "`` %s ``" value)
       (format "`%s`" value))))
 
+(defconst ox-ia-presenter--subscripts
+  (cl-mapcar #'cons "0123456789+-=()aeijkmnoprstuvx" "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑᵢⱼₖₘₙₒₚᵣₛₜᵤᵥₓ")
+  "Characters with a Unicode subscript form.")
+
+(defconst ox-ia-presenter--superscripts
+  (cl-mapcar #'cons "0123456789+-=()in" "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁱⁿ")
+  "Characters with a Unicode superscript form.")
+
+(defun ox-ia-presenter--script (contents table operator)
+  "Convert CONTENTS with the characters in TABLE, or else to math.
+OPERATOR is \"_\" or \"^\".  Characters are preferred, because iA Presenter
+wants a space before a dollar sign that starts math."
+  (let ((characters (mapcar (lambda (c) (cdr (assq c table))) contents)))
+    (if (memq nil characters) (format "$%s{%s}$" operator contents)
+      (apply #'string characters))))
+
 (defun ox-ia-presenter--subscript (_object contents _info)
-  "Convert subscript CONTENTS to math."
-  (format "\\(_{%s}\\)" contents))
+  "Convert subscript CONTENTS."
+  (ox-ia-presenter--script contents ox-ia-presenter--subscripts "_"))
 
 (defun ox-ia-presenter--superscript (_object contents _info)
-  "Convert superscript CONTENTS to math."
-  (format "\\(^{%s}\\)" contents))
+  "Convert superscript CONTENTS."
+  (ox-ia-presenter--script contents ox-ia-presenter--superscripts "^"))
 
 (defun ox-ia-presenter--entity (entity _contents _info)
   "Convert ENTITY to a Unicode character."
@@ -596,14 +612,19 @@ iA Presenter has no underlining."
                   (org-element-property :value fragment)))
 
 (defun ox-ia-presenter--latex-fragment (fragment _contents _info)
-  "Pass on the LaTeX FRAGMENT.  Display math goes on its own line."
+  "Convert the LaTeX FRAGMENT to math between dollar signs.
+iA Presenter does not render the \\\\( and \\\\[ forms, and allows no space
+just inside the dollar signs.  Display math goes on its own line."
   (let ((value (org-element-property :value fragment)))
     (cond ((ox-ia-presenter--display-math-p fragment)
            (concat ox-ia-presenter--break ox-ia-presenter--shown
-                   value ox-ia-presenter--break))
-          ((string-match-p "\\`\\(?:\\$\\|\\\\(\\)" value) value)
+                   "$$" (string-trim (substring value 2 -2)) "$$"
+                   ox-ia-presenter--break))
+          ((string-prefix-p "\\(" value)
+           (format "$%s$" (string-trim (substring value 2 -2))))
+          ((string-prefix-p "$" value) value)
           ;; A bare macro, such as \\Box, is only math inside delimiters.
-          (t (format "\\(%s\\)" value)))))
+          (t (format "$%s$" value)))))
 
 (defun ox-ia-presenter--plain-text (text info)
   "Convert TEXT, escaping what iA Presenter would read as markup.

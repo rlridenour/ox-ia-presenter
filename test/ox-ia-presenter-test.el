@@ -217,7 +217,7 @@ after
 (ert-deftest ox-ia-presenter-10-no-html ()
   (should (equal (ox-ia-presenter-test-slide
                   "_u_ +s+ /i/ =v= ~c~ x_{1} <2026-12-23 Wed>")
-                 "⇥*u* ~~s~~ *i* `v` `c` x\\(_{1}\\) 2026-12-23 Wed")))
+                 "⇥*u* ~~s~~ *i* `v` `c` x₁ 2026-12-23 Wed")))
 
 ;;; Other content
 
@@ -230,7 +230,9 @@ after
 
 (ert-deftest ox-ia-presenter-math ()
   (should (equal (ox-ia-presenter-test-slide "if \\(p \\to q\\) and $r$ then \\[ s\n\\] end")
-                 "⇥if \\(p \\to q\\) and $r$ then\n\\[ s \\]\n⇥end"))
+                 "⇥if $p \\to q$ and $r$ then\n$$s$$\n⇥end"))
+  (should (equal (ox-ia-presenter-test-slide "\\( x \\) x_{1} y^{n+1} z_{Q}")
+                 "⇥$x$ x₁ yⁿ⁺¹ z$_{Q}$"))
   (should (equal (ox-ia-presenter-test-slide "\\begin{align*}\na &= b \\\\\nc &= d\n\\end{align*}")
                  "$$\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}$$")))
 
@@ -266,7 +268,7 @@ after
   (should (equal (ox-ia-presenter-test-slide "a" "1. The *first* reason")
                  "### 1. The **first** reason\n⇥a"))
   (should (equal (ox-ia-presenter-test-export "* 2. \\(p\\) costs $5\n")
-                 "## 2. \\(p\\) costs \\$5\n")))
+                 "## 2. $p$ costs \\$5\n")))
 
 ;;; Linter
 
