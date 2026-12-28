@@ -60,10 +60,20 @@ Go slowly here. Ask which state of mind they think they are in **right now**.
 You need macOS, iA Presenter, Org 9.7 or later, and Emacs 29.1 or later. It has been tested
 only with iA Presenter 2.1.7, Org 9.8.7, and Emacs 31.1.
 
+Copy =ox-ia-presenter.el= and =ox-talk-core.el= to the =user-lisp= folder of your
+=user-emacs-directory=. Both are needed. For example, from this repository:
+
+#+begin_src sh
+cp ox-ia-presenter.el ox-talk-core.el ~/.config/emacs/user-lisp/
+#+end_src
+
+When it starts, Emacs 31 compiles the files in =user-lisp= and adds the folder to your
+=load-path=, so the setup needs no =:load-path=:
+
 #+name: setup
 #+begin_src emacs-lisp
 (use-package ox-ia-presenter
-  :load-path "~/github/ox-ia-presenter"
+  :ensure nil
   :after ox
   :custom
   ;; Optional: export to iCloud, to present from an iPad or iPhone.
@@ -72,6 +82,11 @@ only with iA Presenter 2.1.7, Org 9.8.7, and Emacs 31.1.
 #+end_src
 
 Without the =:custom= part, a document goes next to its Org file.
+
+To update, copy both files again and restart Emacs.
+
+In Emacs 30 or earlier, =user-lisp= is not special. Add
+=:load-path "~/.config/emacs/user-lisp"= to the =use-package= form.
 
 * Exporting
 
