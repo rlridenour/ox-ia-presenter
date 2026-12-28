@@ -71,6 +71,8 @@ Checked by the user in the app, by pasting `test/verify/verify.md`:
   files. Paste, or use the native document.
 
 From iA's files:
+- Themes set text placement per layout (`--text-*-align-layout-*` in `Resources/Themes`). Helvetica and
+  Garamond place Cover, Title, Section, and Default alike; by default only Title is centered.
 - `Layout: NAME` exists; see the app's `Contents/Resources/layouts.json`.
 - A document is a folder with `text.md`, `info.json`, `assets/`, and `thumb.png` (made by the
   app). Undocumented; copied from a document the app saved.

@@ -131,6 +131,8 @@ Put these after the title on the =#+begin_slide= line:
 
 - =:layout NAME= chooses a layout: Cover, Title, Section, Default, Split, Grid, Columns,
   Title-and-Columns, Caption, Caption-Top, or Image.
+  The Layouts section of =sample/sample.org= shows what each is for. The theme decides how some of
+  them look: in Helvetica, Cover, Title, Section, and Default place their text alike.
 - =:cells yes= puts each part of the slide in its own cell, so that iA Presenter can arrange them
   side by side. The title is a cell too.
 

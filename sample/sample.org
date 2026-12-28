@@ -277,33 +277,156 @@ The =y= option chooses which part of a cropped image stays in view.
 
 * Layouts
 
+#+begin_note
+You rarely need to choose a layout. iA Presenter picks one from what is on the slide, so set one
+only when you want something different.
+
+Cover, Title, Section, and Default all hold a block of text, and the theme decides how they differ.
+In Helvetica and Garamond the four place their text in the same spot. Most other themes center the
+Title layout, and some, such as New York, give Cover, Title, and Section a background color. Try
+this section in another theme to compare them.
+#+end_note
+
 #+begin_slide The Cover layout :layout Cover
-Lorem ipsum dolor sit amet
+For the opening slide
 #+end_slide
+
+#+begin_note
+Use Cover for the first slide of a talk, or to open a new unit within a long one.
+#+end_note
 
 #+begin_slide The Title layout :layout Title
-Lorem ipsum dolor sit amet
+For one big idea
 #+end_slide
+
+#+begin_note
+Use Title for a slide that is only a few words: a thesis, a question to discuss, or a key term. In
+most themes the text is centered.
+#+end_note
 
 #+begin_slide The Section layout :layout Section
-Lorem ipsum dolor sit amet
+For moving to a new topic
 #+end_slide
 
-#+begin_slide The Split layout :layout Split :cells yes
+#+begin_note
+Use Section for a divider between the parts of a lecture. Level 1 headlines already make divider
+slides, so you need this only for an extra one.
+#+end_note
+
+#+begin_slide The Default layout :layout Default
+- For ordinary slides
+- Everything in a single block
+- Lorem ipsum dolor sit amet
+#+end_slide
+
+#+begin_note
+Use Default to keep a slide in a single block when iA Presenter would have arranged it another way.
+#+end_note
+
+#+begin_slide :layout Split :cells yes
+[[file:fig/nietzsche.jpg]]
+
+#+begin_cell
+#+ia-presenter: ### The Split layout
+For two things of equal weight
+- An image and its discussion
+- An argument and an objection
+#+end_cell
+#+end_slide
+
+#+begin_note
+Use Split for exactly two cells, side by side, with nothing above them. The block has no title,
+because a title would take up one of the two cells.
+#+end_note
+
+#+begin_slide The Title-and-Columns layout :layout Title-and-Columns :cells yes
+- For comparing
+- Two or three things
+
+[[file:fig/aquinas.jpg]]
+#+end_slide
+
+#+begin_note
+Use Title-and-Columns when the columns share a title. It is the most useful layout for lectures:
+two positions compared, or a portrait beside a list.
+#+end_note
+
+#+begin_slide :layout Columns :cells yes
+#+begin_cell
+#+ia-presenter: ### The Columns layout
+For columns with no shared title
+#+end_cell
+
+#+begin_cell
+*Lorem*
+- Ipsum
+- Dolor
+#+end_cell
+
+#+begin_cell
+*Tempor*
+- Incididunt
+- Labore
+#+end_cell
+#+end_slide
+
+#+begin_note
+Use Columns for parallel items that need no title above them. Each cell is a column. One guide warns
+that this layout makes text small, so prefer Title-and-Columns if it is hard to read.
+#+end_note
+
+#+begin_slide :layout Grid :cells yes
+#+begin_cell
+#+ia-presenter: ### The Grid layout
+For four or more small items
+#+end_cell
+
+[[file:fig/diogenes.jpeg]]
+
+[[file:fig/aquinas.jpg]]
+
 [[file:fig/nietzsche.jpg]]
 #+end_slide
 
-#+begin_slide The Caption layout :layout Caption :cells yes
-[[file:fig/aquinas.jpg]]
+#+begin_note
+Use Grid for a set of similar things, such as portraits or key terms. It holds up to nine cells.
+#+end_note
+
+#+begin_slide :layout Caption :cells yes
+[[file:fig/school-of-athens.jpg]]
+
+#+begin_cell
+#+ia-presenter: ### The Caption layout
+For an image with its explanation below
+#+end_cell
 #+end_slide
 
-#+begin_slide The Caption-Top layout :layout Caption-Top :cells yes
-[[file:fig/aquinas.jpg]]
+#+begin_note
+Use Caption when the image comes first and the words explain it. Put the image first in the block.
+#+end_note
+
+#+begin_slide :layout Caption-Top :cells yes
+#+begin_cell
+#+ia-presenter: ### The Caption-Top layout
+For an image introduced by a heading above
+#+end_cell
+
+[[file:fig/school-of-athens.jpg]]
 #+end_slide
+
+#+begin_note
+Use Caption-Top when the audience should read something before looking at the image, such as a
+question about it. Put the text first in the block.
+#+end_note
 
 #+begin_slide The Image layout :layout Image :cells yes
 [[file:fig/school-of-athens.jpg]]
 #+end_slide
+
+#+begin_note
+Use Image to fill the whole screen with one image, such as a painting to discuss. Keep the words
+to a title. For a list over an image, use a background image instead.
+#+end_note
 
 * Tables, Math, and More
 
