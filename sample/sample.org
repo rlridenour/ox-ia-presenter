@@ -1,0 +1,372 @@
+#+title: Sample Presentation
+#+subtitle: Slides, columns, images, and options
+#+author: Dr. Ridenour
+#+institute: Oklahoma Baptist University
+#+date: December 28, 2026
+#+logo: fig/school.png
+#+bibliography: refs.bib
+
+#+begin_note
+Each note says how its slide was made. The title slide comes from the keywords at the top of
+the file, and the logo from the logo keyword.
+#+end_note
+
+This paragraph is outside every block, so it is handout text. It is not exported.
+
+* Text
+
+#+begin_note
+A level 1 headline makes a section slide like this one.
+#+end_note
+
+** A Level 2 Headline
+
+#+begin_note
+A level 2 headline makes a subsection slide.
+#+end_note
+
+#+begin_slide A simple list
+- Lorem ipsum dolor sit amet
+- Consectetur adipiscing elit
+- Sed do eiusmod tempor
+#+end_slide
+
+#+begin_note
+A slide block with a title and a list.
+#+end_note
+
+#+begin_slide Nested and numbered lists
+1. Lorem ipsum
+   - Dolor sit amet
+   - Consectetur
+2. Adipiscing elit
+   - Sed do eiusmod
+3. Tempor incididunt
+#+end_slide
+
+#+begin_slide Definitions and checkboxes
+- Lorem :: ipsum dolor sit amet
+- Tempor :: incididunt ut labore
+- [X] Ut enim ad minim
+- [ ] Quis nostrud
+#+end_slide
+
+#+begin_slide Paragraphs and emphasis
+Lorem ipsum dolor sit amet, *consectetur* adipiscing elit, sed do /eiusmod/ tempor
+incididunt ut labore.
+
+Ut enim ad minim +veniam+, quis =nostrud= exercitation.
+#+end_slide
+
+#+begin_note
+These paragraphs are wrapped in the Org file. The exporter joins the lines.
+#+end_note
+
+#+begin_slide A quotation
+#+begin_quote
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
+labore et dolore magna aliqua.
+#+end_quote
+
+--- Cicero, more or less
+#+end_slide
+
+#+begin_slide
+A slide with no title.
+#+end_slide
+
+* Two Columns
+
+#+begin_slide Two lists :layout Title-and-Columns :cells yes
+#+begin_cell
+*Lorem*
+- Ipsum dolor
+- Sit amet
+- Consectetur
+#+end_cell
+
+#+begin_cell
+*Tempor*
+- Incididunt
+- Ut labore
+- Et dolore
+#+end_cell
+#+end_slide
+
+#+begin_note
+The layout keeps the title above the columns. Each cell block is one column.
+#+end_note
+
+#+begin_slide List and image :layout Title-and-Columns :cells yes
+- Lorem ipsum
+- Dolor sit amet
+- Consectetur
+- Adipiscing elit
+
+[[file:fig/nietzsche.jpg]]
+#+end_slide
+
+#+begin_note
+Cell blocks are not needed here, because the list and the image are separate elements.
+#+end_note
+
+#+begin_slide Image and list :layout Title-and-Columns :cells yes
+#+attr_presenter: :size contain
+[[file:fig/diogenes.jpeg]]
+
+1. Lorem ipsum
+2. Dolor sit amet
+3. Consectetur
+#+end_slide
+
+#+begin_slide Two images with captions :layout Title-and-Columns :cells yes
+#+caption: Friedrich Nietzsche
+[[file:fig/nietzsche.jpg]]
+
+#+caption: Thomas Aquinas
+[[file:fig/aquinas.jpg]]
+#+end_slide
+
+#+begin_slide :cells yes
+#+begin_cell
+#+ia-presenter: ### Title inside a column
+- Lorem ipsum
+- Dolor sit amet
+- Consectetur
+#+end_cell
+
+#+attr_presenter: :size cover
+[[file:fig/school-of-athens.jpg]]
+#+end_slide
+
+#+begin_note
+The slide block has no title of its own. The heading is raw Markdown inside the first cell, so
+the image fills the whole right side.
+#+end_note
+
+* Three Columns
+
+#+begin_slide Three lists :layout Title-and-Columns :cells yes
+#+begin_cell
+*Lorem*
+- Ipsum
+- Dolor
+#+end_cell
+
+#+begin_cell
+*Tempor*
+- Incididunt
+- Labore
+#+end_cell
+
+#+begin_cell
+*Veniam*
+- Nostrud
+- Ullamco
+#+end_cell
+#+end_slide
+
+#+begin_slide Three images :layout Title-and-Columns :cells yes
+#+caption: Diogenes
+[[file:fig/diogenes.jpeg]]
+
+#+caption: Aquinas
+[[file:fig/aquinas.jpg]]
+
+#+caption: Nietzsche
+[[file:fig/nietzsche.jpg]]
+#+end_slide
+
+#+begin_slide List, image, list :layout Title-and-Columns :cells yes
+- Lorem ipsum
+- Dolor sit
+- Amet
+
+[[file:fig/aquinas.jpg]]
+
+1. Tempor
+2. Incididunt
+3. Labore
+#+end_slide
+
+#+begin_slide Images with text below :layout Title-and-Columns :cells yes
+#+begin_cell
+[[file:fig/diogenes.jpeg]]
+
+Lorem ipsum dolor sit amet.
+#+end_cell
+
+#+begin_cell
+[[file:fig/aquinas.jpg]]
+
+Consectetur adipiscing elit.
+#+end_cell
+
+#+begin_cell
+[[file:fig/nietzsche.jpg]]
+
+Sed do eiusmod tempor.
+#+end_cell
+#+end_slide
+
+* Grids
+
+#+begin_slide :layout Grid :cells yes
+[[file:fig/diogenes.jpeg]]
+
+#+begin_cell
+*Diogenes*
+
+Lorem ipsum dolor sit amet.
+#+end_cell
+
+#+begin_cell
+*Nietzsche*
+
+Consectetur adipiscing elit.
+#+end_cell
+
+[[file:fig/nietzsche.jpg]]
+#+end_slide
+
+#+begin_note
+Four cells and no title make a two by two grid.
+#+end_note
+
+* Images
+
+#+begin_slide Image under text
+Lorem ipsum dolor sit amet.
+
+[[file:fig/school-of-athens.jpg]]
+#+end_slide
+
+#+begin_slide Whole image, with a caption
+#+caption: Raphael, /The School of Athens/
+#+attr_presenter: :size contain
+[[file:fig/school-of-athens.jpg]]
+#+end_slide
+
+#+begin_note
+The contain size shows the whole image. The cover size fills the space and may crop it.
+#+end_note
+
+#+begin_slide
+#+attr_presenter: :size cover
+[[file:fig/school-of-athens.jpg]]
+#+end_slide
+
+#+begin_note
+An image alone, with no title, at the cover size.
+#+end_note
+
+#+begin_slide Text over a background image
+#+attr_presenter: :background true :opacity 30%
+[[file:fig/school-of-athens.jpg]]
+
+- Lorem ipsum dolor sit amet
+- Consectetur adipiscing elit
+#+end_slide
+
+#+begin_slide Cropped to the top :layout Title-and-Columns :cells yes
+#+attr_presenter: :size cover :y top
+[[file:fig/diogenes.jpeg]]
+
+The =y= option chooses which part of a cropped image stays in view.
+#+end_slide
+
+* Layouts
+
+#+begin_slide The Cover layout :layout Cover
+Lorem ipsum dolor sit amet
+#+end_slide
+
+#+begin_slide The Title layout :layout Title
+Lorem ipsum dolor sit amet
+#+end_slide
+
+#+begin_slide The Section layout :layout Section
+Lorem ipsum dolor sit amet
+#+end_slide
+
+#+begin_slide The Split layout :layout Split :cells yes
+[[file:fig/nietzsche.jpg]]
+#+end_slide
+
+#+begin_slide The Caption layout :layout Caption :cells yes
+[[file:fig/aquinas.jpg]]
+#+end_slide
+
+#+begin_slide The Caption-Top layout :layout Caption-Top :cells yes
+[[file:fig/aquinas.jpg]]
+#+end_slide
+
+#+begin_slide The Image layout :layout Image :cells yes
+[[file:fig/school-of-athens.jpg]]
+#+end_slide
+
+* Tables, Math, and More
+
+#+begin_slide A table
+|               | God exists | No God |
+|---------------+------------+--------|
+| Believe       | $+\infty$  | $-20$  |
+| Don't believe | $-\infty$  | $+20$  |
+#+end_slide
+
+#+begin_slide Logic and math
+- \(\neg (p \land q) \to (\neg p \lor \neg q)\)
+- \(\forall x (Fx \to Gx)\)
+- x_{1}, x^{2}, and F_{Q}
+
+\[ \Pr(A \mid B) = \frac{\Pr(B \mid A) \Pr(A)}{\Pr(B)} \]
+#+end_slide
+
+#+begin_slide A derivation
+\begin{align*}
+EU(T) &= \Pr(G) \times \infty + \Pr(\neg G) \times -20 \\
+      &= \infty
+\end{align*}
+#+end_slide
+
+#+begin_slide Code
+#+begin_src python
+def expected_utility(p, payoff, cost):
+    return p * payoff + (1 - p) * cost
+#+end_src
+#+end_slide
+
+#+begin_slide A citation and a link
+- Lorem ipsum dolor sit amet [cite:@nietzsche1886 25]
+- [[https://ia.net/presenter][iA Presenter]]
+#+end_slide
+
+* Notes
+
+#+begin_slide A note inside a slide
+- Lorem ipsum dolor sit amet
+
+#+begin_note
+This note is inside the slide block. The next one is outside, and belongs to the same slide.
+#+end_note
+#+end_slide
+
+#+begin_note
+- Notes may hold lists
+- They may have *emphasis* too
+#+end_note
+
+** A Headline With No Slide :noslide:
+
+This headline and paragraph are only for the handout, because of the tag. The next slide follows
+straight on from the last.
+
+#+begin_slide Raw Markdown
+#+begin_export ia-presenter
+	This line is ==highlighted==, which Org has no markup for.
+#+end_export
+#+end_slide
+
+#+begin_note
+Use a raw export block for anything the exporter does not cover. A real tab shows the line.
+#+end_note

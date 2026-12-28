@@ -132,7 +132,29 @@ Put these after the title on the =#+begin_slide= line:
 - =:layout NAME= chooses a layout: Cover, Title, Section, Default, Split, Grid, Columns,
   Title-and-Columns, Caption, Caption-Top, or Image.
 - =:cells yes= puts each part of the slide in its own cell, so that iA Presenter can arrange them
-  side by side.
+  side by side. The title is a cell too.
+
+** Columns
+
+For two or three columns under a title, use the Title-and-Columns layout with =:cells yes=. A list
+or an image is a column by itself. To keep several things together in one column, wrap them in a
+=cell= block:
+
+#+begin_src org
+,#+begin_slide Two views :layout Title-and-Columns :cells yes
+,#+begin_cell
+,*For*
+- One reason
+- Another
+,#+end_cell
+
+[[file:img/cave.png]]
+,#+end_slide
+#+end_src
+
+See =sample/sample.org= for two and three columns, grids, and every other kind of slide.
+
+** Images
 
 Images take a caption and options:
 

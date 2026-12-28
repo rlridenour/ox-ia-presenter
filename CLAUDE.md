@@ -45,6 +45,8 @@ Tabs in the fixtures are significant.
 - `#+logo:` puts an image in a second cell of the title slide, relying on iA Presenter's automatic
   side-by-side layout. We add no `Layout:` line, since at the top of the file it might be read as
   metadata.
+- Columns: `:layout Title-and-Columns :cells yes`, with `#+begin_cell` to group a column. `cell`
+  has no code of its own; any unknown special block just keeps its contents together.
 - An image's caption is a level 4 heading below it.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.
@@ -83,6 +85,7 @@ Checked by the user with a native document:
 - `title:` on a content block is not a visible caption. A `####` heading under the image is.
 
 Not yet verified:
+- the columns and grids in `sample/sample.org`; `y: top`
 - math followed directly by a letter, as in `$n$th` (the linter warns)
 - whether an image in a note is visible (we drop it)
 - opening a document on iPad or iPhone

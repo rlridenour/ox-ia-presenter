@@ -422,6 +422,18 @@ Bind `document' to the exported document's name."
                    '("Logo is not a known type of image: refs.bib"
                      "Unknown image option :sise")))))
 
+(ert-deftest ox-ia-presenter-columns ()
+  (should (equal (ox-ia-presenter-test-slide
+                  "#+begin_cell\n#+ia-presenter: #### H\n*A*\n- a\n#+end_cell\n\n- b\n\n[[file:c.png]]"
+                  "S :layout Title-and-Columns :cells yes")
+                 "Layout: Title-and-Columns\n\n### S\n\n#### H\n⇥**A**\n⇥- a\n\n⇥- b\n\n![](c.png)")))
+
+(ert-deftest ox-ia-presenter-sample-presentation-is-clean ()
+  (with-current-buffer
+      (find-file-noselect (expand-file-name "../sample/sample.org"
+                                            ox-ia-presenter-test-dir))
+    (should-not (ox-ia-presenter-lint-buffer))))
+
 ;;; Linter
 
 (ert-deftest ox-ia-presenter-lint-structure ()
