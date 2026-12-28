@@ -394,6 +394,34 @@ Bind `document' to the exported document's name."
                       (ox-ia-presenter-test-export (block-after "example-source")))
                      (block-after "example-result"))))))
 
+(ert-deftest ox-ia-presenter-logo ()
+  (let ((head "#+title: T\n#+author: A\n#+options: date:nil\n")
+        (note "#+begin_note\nhi\n#+end_note\n"))
+    (ox-ia-presenter-test-with-document
+     (should (equal (ox-ia-presenter-test-document
+                     (concat head "#+LOGO: a b.png\n" note))
+                    "# T\n⇥A\n\n/assets/a-b.png\nsize: contain\n\nhi\n"))
+     (should (file-exists-p (concat document "/assets/a-b.png")))
+     (should (equal (ox-ia-presenter-test-document
+                     (concat head "#+logo: [[file:a b.png]] :size cover :x right\n"))
+                    "# T\n⇥A\n\n/assets/a-b.png\nsize: cover\nx: right\n"))
+     (should (equal (ox-ia-presenter-test-document
+                     (concat head "#+logo: https://x.org/l.png\n"))
+                    "# T\n⇥A\n\nhttps://x.org/l.png\nsize: contain\n"))
+     ;; Missing: reported, and left out.
+     (should (equal (ox-ia-presenter-test-document (concat head "#+logo: no.png\n"))
+                    "# T\n⇥A\n"))
+     (should (equal (ox-ia-presenter-lint-buffer)
+                    '((4 warning "Missing logo: no.png"))))
+     ;; A default, which an empty line turns off.
+     (let ((ox-ia-presenter-logo "a b.png"))
+       (should (string-search "/assets/a-b.png" (ox-ia-presenter-test-document head)))
+       (should-not (string-search "/assets/" (ox-ia-presenter-test-document
+                                              (concat head "#+logo:\n"))))))
+    (should (equal (mapcar #'caddr (ox-ia-presenter-test-lint "#+logo: refs.bib :sise 1\n"))
+                   '("Logo is not a known type of image: refs.bib"
+                     "Unknown image option :sise")))))
+
 ;;; Linter
 
 (ert-deftest ox-ia-presenter-lint-structure ()

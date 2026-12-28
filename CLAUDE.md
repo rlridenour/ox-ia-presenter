@@ -42,6 +42,9 @@ Tabs in the fixtures are significant.
 - Citations use our own small `ia-presenter` processor, giving (Pascal 1670, 233). Org's
   `basic` writes full names, and `csl` writes HTML here. It calls private `org-cite-basic--`
   functions, so check it after major Org upgrades.
+- `#+logo:` puts an image in a second cell of the title slide, relying on iA Presenter's automatic
+  side-by-side layout. We add no `Layout:` line, since at the top of the file it might be read as
+  metadata.
 - An image's caption is a level 4 heading below it.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.
@@ -79,6 +82,7 @@ Checked by the user with a native document:
 - `title:` on a content block is not a visible caption. A `####` heading under the image is.
 
 Not yet verified:
+- the logo on the right of the title slide
 - math followed directly by a letter, as in `$n$th` (the linter warns)
 - whether an image in a note is visible (we drop it)
 - opening a document on iPad or iPhone

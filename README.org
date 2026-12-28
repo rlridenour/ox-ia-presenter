@@ -112,6 +112,9 @@ you do edit it in the app, the next export asks first, and keeps a copy of the t
 
 - The title slide shows the =title=, =subtitle=, =author=, =institute=, and =date= keywords. Use
   =\\= to start a new line. Leave something out with, for example, =#+options: date:nil=.
+- A =#+logo: img/school.png= line puts an image on the right side of the title slide. Image options
+  can follow the file name, as in =#+logo: img/school.png :size cover=. To use the same logo in every
+  lecture, set =ox-ia-presenter-logo=; an empty =#+logo:= line then leaves it out.
 - Each level 1 or 2 headline makes a slide. Tag it =:noslide:= to prevent that. Deeper headlines
   belong to the handout.
 - Each =slide= block makes a slide, titled by the rest of the =#+begin_slide= line. The title may
