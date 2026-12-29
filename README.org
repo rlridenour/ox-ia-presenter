@@ -221,7 +221,9 @@ blocks, and the slides, each in a box. Speaker notes are never included. It also
 - *Titles:* a slide's title is left out when it only repeats the headline above it.
 - *Columns:* =:cells yes= puts the parts of a slide side by side, as in the presentation. Other
   slide options have no effect.
-- *Images:* at most 2.5 inches tall. For another size, put =#+attr_typst: :width 50%= above one.
+- *Images* are left out, along with any slide that has nothing else. To include one, put
+  =#+attr_handout: :image yes= above it. To include all of them, add =#+handout_images: yes= to the
+  file. Images are at most 2.5 inches tall; for another size, add =#+attr_typst: :width 50%=.
 - *Footnotes* work outside slides and inside them.
 - *Citations* are author-date. Add =#+print_bibliography:= where you want the list of works.
 - *Design:* =#+typst:= lines change one lecture, such as =#+typst: #set text(size: 12pt)=. The
@@ -238,7 +240,7 @@ your speaker notes. Use one of these:
   says =#+page_published: t=.
 
 Canvas shows the title itself, so the title block is left out. It cannot show images from your
-computer: each place is marked "Image to add", and Emacs lists them. Formulas are written as
+computer: if you included any, each place is marked "Image to add", and Emacs lists them. Formulas are written as
 Canvas's equation editor writes them.
 
 Canvas ignores style sheets. To change the boxes, customize =ox-talk-handout-html-styles=.

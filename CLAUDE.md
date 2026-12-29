@@ -40,6 +40,9 @@ Tabs in the fixtures are significant.
 
 Handouts:
 - Slides are boxed by default; `#+handout_slides:` and `:handout` give boxed, plain, or no.
+- Images are left out unless `#+attr_handout: :image yes` is above them (or above their slide),
+  or `#+handout_images: yes` is in the file. The user's are mostly decoration. Slides and cells
+  that held only images go too; headlines stay.
 - Notes are deleted from the tree. `#+begin_notes` and broken blocks stop the export.
 - Only the cited entries are embedded in the Typst file, copied from the bibliography. Typst
   rejects a whole file for one bad entry, and the user's main one is large.
@@ -53,7 +56,7 @@ Handouts:
   are not. Equations are `img.equation_image` with a doubly encoded `/equation_images/` address.
 - Uploading rebinds `canvas-org-export-body` around the user's `canvas-page-upload`
   (rlr-canvas repository). It must never reach Org's own HTML export, which includes notes.
-- Not yet tried in a real Canvas page. Uploading images to Canvas is not built.
+- The user checked a real Canvas page: boxes, columns, and formulas work. Uploading images to Canvas is not built.
 
 Presentations:
 

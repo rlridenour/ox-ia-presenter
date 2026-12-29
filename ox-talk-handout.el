@@ -20,6 +20,9 @@
 ;;
 ;; The slides can be boxed, plain, or left out: see `ox-talk-handout-slides'.
 ;; A single slide can differ: "#+begin_slide The answer :handout no".
+;;
+;; Images are left out, unless "#+attr_handout: :image yes" is above one or
+;; `ox-talk-handout-images' is set.
 
 ;;; Code:
 
@@ -44,6 +47,13 @@ A line \"#+handout_slides:\" overrides this for one file, and the option
   :type '(choice (const :tag "In a box" "boxed")
                  (const :tag "As ordinary text" "plain")
                  (const :tag "Left out" "no")))
+
+(defcustom ox-talk-handout-images nil
+  "Non-nil means a handout includes every image.
+Otherwise it includes only those with a line \"#+attr_handout: :image yes\"
+above them.  A line \"#+handout_images: yes\" or \"no\" overrides this for one
+file, and the line above an image overrides both."
+  :type 'boolean)
 
 (defcustom ox-talk-handout-bibliography-style "chicago-author-date"
   "Typst citation style, or the absolute name of a CSL file."
@@ -204,8 +214,57 @@ SOURCE says where it came from, for the error message."
       (org-element-insert-before
        (org-element-create 'table-row (list :type 'rule)) (cadr rows)))))
 
+(defun ox-talk-handout--yes-p (value source)
+  "Non-nil if VALUE means yes; nil if it means no.
+SOURCE says where it came from, for the error message."
+  (pcase (downcase (string-trim (format "%s" value)))
+    ((or "yes" "t" "true") t)
+    ((or "no" "nil" "false") nil)
+    (_ (user-error "%s should be yes or no, not %s" source value))))
+
+(defun ox-talk-handout--include-image-p (image default)
+  "Non-nil if the handout should have IMAGE, a link.
+The nearest \"#+attr_handout:\" line around it decides, or else DEFAULT."
+  (let* ((holder (org-element-lineage-map image
+                     (lambda (e) (and (org-element-property :attr_handout e) e))
+                   nil nil t))
+         (options (and holder
+                       (org-export-read-attribute :attr_handout holder))))
+    (cl-loop for (key) on options by #'cddr
+             unless (eq key :image)
+             do (user-error "Unknown option %s on an attr_handout line; use :image yes"
+                            key))
+    (if (plist-member options :image)
+        ;; A bare ":image" reads as nil, but was surely meant as a yes.
+        (ox-talk-handout--yes-p (or (plist-get options :image) "yes")
+                                "attr_handout :image")
+      default)))
+
+(defun ox-talk-handout--remove-images (tree default)
+  "Remove from TREE the images that the handout should not have.
+Whatever held only an image goes too, except headlines.  DEFAULT is non-nil
+to keep images that have no \"#+attr_handout:\" line."
+  (dolist (image (org-element-map tree 'link
+                   (lambda (l)
+                     (and (not (org-element-contents l))
+                          (org-export-inline-image-p l org-html-inline-image-rules)
+                          (not (ox-talk-handout--include-image-p l default))
+                          l))))
+    (let ((element image) parent)
+      (while element
+        (setq parent (org-element-parent element))
+        (org-element-extract element)
+        (setq element
+              (and (memq (org-element-type parent)
+                         '(bold italic underline link paragraph item plain-list
+                                center-block quote-block special-block))
+                   (not (seq-some (lambda (c) (or (not (stringp c)) (org-string-nw-p c)))
+                                  (org-element-contents parent)))
+                   parent))))))
+
 (defun ox-talk-handout--prepare (tree _backend info)
   "Remove the notes from TREE and prepare its slide blocks.
+Images are removed too, unless they are asked for.
 Each slide block gets the properties :talk-style, :talk-cells if it has
 columns, and :talk-title unless it only repeats the headline above it.
 INFO is the export state."
@@ -215,6 +274,11 @@ INFO is the export state."
                 (org-element-map tree 'special-block
                   (lambda (b) (and (ox-talk-block-p b type) b))))))
     (mapc #'org-element-extract (funcall find "note"))
+    ;; Makes an image used as a link's text into a link object of its own.
+    (org-export-insert-image-links tree info org-html-inline-image-rules)
+    (ox-talk-handout--remove-images
+     tree (ox-talk-handout--yes-p (plist-get info :handout-images-default)
+                                  "handout_images"))
     (dolist (slide (funcall find "slide"))
       (let* ((parsed (ox-talk-parse-slide-line
                       (org-element-property :parameters slide)))
@@ -362,6 +426,7 @@ A key that is in no bibliography is shown, since Typst would stop there."
   '((:subtitle "SUBTITLE" nil nil parse)
     (:institute "INSTITUTE" nil nil parse)
     (:handout-slides "HANDOUT_SLIDES" nil ox-talk-handout-slides t)
+    (:handout-images-default "HANDOUT_IMAGES" nil ox-talk-handout-images t)
     ;; Tags such as :noslide: are for the presentation.
     (:with-tags nil "tags" nil)
     (:with-toc nil "toc" nil))
@@ -540,6 +605,7 @@ Images may be anywhere, so the whole disk is Typst's project folder."
   '((:subtitle "SUBTITLE" nil nil parse)
     (:institute "INSTITUTE" nil nil parse)
     (:handout-slides "HANDOUT_SLIDES" nil ox-talk-handout-slides t)
+    (:handout-images-default "HANDOUT_IMAGES" nil ox-talk-handout-images t)
     (:cite-export "CITE_EXPORT" nil '((t talk-handout-html)))
     (:html-doctype "HTML_DOCTYPE" nil "html5")
     (:html-self-link-headlines nil nil nil)

@@ -100,7 +100,53 @@ Prose.
            "#+begin_example\n#+begin_notes\n#+end_notes\n#+end_example\n")))
 
 (ert-deftest ox-talk-handout-missing-image ()
-  (should (equal (ox-talk-handout-test-export "[[file:nowhere.png]]\n\nEnd\n") "End")))
+  (should (equal (ox-talk-handout-test-export
+                  "#+handout_images: yes\n[[file:nowhere.png]]\n\nEnd\n") "End")))
+
+(ert-deftest ox-talk-handout-images-are-chosen ()
+  (let* ((image "[[file:../../sample-lecture/pascal.jpeg]]\n")
+         (yes "#+attr_handout: :image yes\n")
+         (has (lambda (org) (and (string-search "handout-image(" (ox-talk-handout-test-export org))
+                                 t))))
+    ;; Left out by default, wherever they are, with whatever held only them.
+    (dolist (org (list image
+                       (concat "#+caption: Pascal\n" image)
+                       (concat "#+begin_slide Pascal\n" image "#+end_slide\n")
+                       (concat "#+begin_slide Pascal\n#+begin_cell\n" image
+                               "#+end_cell\n#+end_slide\n")
+                       (concat "- " image)
+                       (concat "[[https://example.com][file:x.png]]\n")))
+      (should (equal (ox-talk-handout-test-export (concat org "\nEnd\n")) "End")))
+    (should (equal (ox-talk-handout-test-export
+                    (concat "#+begin_slide Bets :cells yes\n- One\n\n" image "#+end_slide\n"))
+                   "#handout-slide(title: [Bets])[\n- One\n]"))
+    ;; Included by a line above the image or its slide, or for the whole file.
+    (should (funcall has (concat yes image)))
+    (should (funcall has (concat "#+attr_handout: :image\n" image)))
+    (should (funcall has (concat "#+caption: Pascal\n#+attr_typst: :width 50%\n" yes image)))
+    (should (funcall has (concat yes "#+begin_slide P\n" image "#+end_slide\n")))
+    (should (funcall has (concat "#+handout_images: yes\n" image)))
+    (should-not (funcall has (concat "#+handout_images: yes\n#+attr_handout: :image no\n"
+                                     image "\nEnd\n")))
+    ;; Only the chosen one.
+    (should (= 1 (cl-count-if (lambda (l) (string-search "handout-image(" l))
+                              (split-string (ox-talk-handout-test-export
+                                             (concat yes image "\n" image)) "\n"))))
+    (let ((ox-talk-handout-images t)) (should (funcall has image)))
+    (dolist (line '(":images yes" ":image maybe"))
+      (should-error (funcall has (format "#+attr_handout: %s\n%s" line image))
+                    :type 'user-error))))
+
+(ert-deftest ox-talk-handout-image-line-is-not-on-slides ()
+  (let ((slide "#+begin_slide P\n%s[[file:../../sample-lecture/pascal.jpeg]]\n#+end_slide\n"))
+    (cl-flet ((export (org) (with-temp-buffer
+                              (setq default-directory
+                                    (expand-file-name "fixtures/" ox-talk-handout-test-dir))
+                              (insert org)
+                              (let ((org-inhibit-startup t)) (org-mode))
+                              (org-export-as 'ia-presenter))))
+      (should (equal (export (format slide ""))
+                     (export (format slide "#+attr_handout: :image yes\n")))))))
 
 (ert-deftest ox-talk-handout-slide-table-header ()
   (let ((table "| a | b |\n| c | d |\n"))
@@ -251,13 +297,18 @@ SECRET
       (should-not (string-search "\\(" html)))))
 
 (ert-deftest ox-talk-handout-html-images ()
-  (let ((org "#+caption: Pascal\n[[file:../../sample-lecture/pascal.jpeg]]\n"))
+  (let ((org "#+caption: Pascal\n#+attr_handout: :image yes\n[[file:../../sample-lecture/pascal.jpeg]]\n"))
     (let ((html (ox-talk-handout-test-html org)))
       (should (string-search "alt=\"Pascal\"" html))
       (should (string-search "max-width: 100%" html)))
     (let ((html (ox-talk-handout-test-html org t)))
       (should (string-search "Image to add: pascal.jpeg" html))
-      (should-not (string-search "<img" html)))))
+      (should-not (string-search "<img" html))))
+  (let ((org "#+begin_slide Pascal\n[[file:../../sample-lecture/pascal.jpeg]]\n#+end_slide\nEnd\n"))
+    (dolist (canvas '(nil t))
+      (let ((html (ox-talk-handout-test-html org canvas)))
+        (should (string-search "End" html))
+        (should-not (string-match-p "<img\\|class=\"slide\"\\|Image to add\\|jpeg" html))))))
 
 (ert-deftest ox-talk-handout-html-citations ()
   (let ((org "#+bibliography: refs.bib\nText [cite:@pascal1670 233].\n"))
