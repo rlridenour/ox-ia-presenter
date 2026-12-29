@@ -191,7 +191,7 @@ runs it for you.
 
 * Handouts
 
-=ox-talk-handout.el= makes a PDF handout from the same file: headlines, the text outside
+=ox-talk-handout.el= makes a handout from the same file, as a PDF, a web page, or a Canvas page: headlines, the text outside
 blocks, and the slides, each in a box. Speaker notes are never included. It also needs
 [[https://github.com/rlridenour/ox-rlr-typst][ox-rlr-typst]] and [[https://typst.app][Typst]] (tested with Typst 0.15.1). Copy =ox-talk-handout.el= and
 =ox-rlr-typst.el= to =user-lisp= as well, and add:
@@ -209,8 +209,12 @@ blocks, and the slides, each in a box. Speaker notes are never included. It also
 | =C-c C-e H p= | PDF                                 |
 | =C-c C-e H t= | Typst file                          |
 | =C-c C-e H T= | Typst, in a temporary buffer        |
+| =C-c C-e H O= | Web page, opened                    |
+| =C-c C-e H h= | Web page                            |
+| =C-c C-e H c= | HTML for Canvas, copied             |
+| =C-c C-e H u= | Uploaded to Canvas as a page        |
 
-=lecture.org= becomes =lecture-handout.pdf=.
+=lecture.org= becomes =lecture-handout.pdf= or =lecture-handout.html=.
 
 - *Slides:* choose =boxed=, =plain=, or =no= for a whole file with =#+handout_slides: plain=, or
   for one slide with =:handout=, as in =#+begin_slide The answer :handout no=.
@@ -222,6 +226,24 @@ blocks, and the slides, each in a box. Speaker notes are never included. It also
 - *Citations* are author-date. Add =#+print_bibliography:= where you want the list of works.
 - *Design:* =#+typst:= lines change one lecture, such as =#+typst: #set text(size: 12pt)=. The
   setting =ox-talk-handout-typst-template= holds the whole design.
+
+** Canvas
+
+*Do not use Org's own HTML export, or =canvas-page-upload=, on a lecture file.* They include
+your speaker notes. Use one of these:
+
+- =C-c C-e H c=, then paste into the HTML editor of a Canvas page.
+- =C-c C-e H u=, which needs =canvas-page.el= from rlr-canvas. It follows the same =#+page_...:=
+  lines, and replaces a page with the same title. The page stays unpublished unless the file
+  says =#+page_published: t=.
+
+Canvas shows the title itself, so the title block is left out. It cannot show images from your
+computer: each place is marked "Image to add", and Emacs lists them. Formulas are written as
+Canvas's equation editor writes them.
+
+Canvas ignores style sheets. To change the boxes, customize =ox-talk-handout-html-styles=.
+
+** Safety
 
 A broken block, or =#+begin_notes= for =#+begin_note=, stops the export, so that notes are not
 printed by mistake.

@@ -854,7 +854,8 @@ INFO is the export state."
             year (or (org-string-nw-p
                       (org-export-data (org-cite-basic--get-year entry info) info))
                      "n.d.")))
-    (setq author (ox-ia-presenter--plain-text author nil))
+    ;; Escape it as the current backend does; the HTML handout uses this too.
+    (setq author (org-export-data author info))
     (concat (if (string-empty-p prefix) "" (concat prefix " "))
             (pcase style
               ((or "text" "t") (format "%s (%s%s)" author year tail))

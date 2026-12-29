@@ -47,6 +47,8 @@ A slide block with a title and a list.
 #+begin_slide Definitions and checkboxes
 - Lorem :: ipsum dolor sit amet
 - Tempor :: incididunt ut labore
+
+
 - [X] Ut enim ad minim
 - [ ] Quis nostrud
 #+end_slide

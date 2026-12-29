@@ -14,6 +14,10 @@
 ;; The conversion to Typst is done by `ox-rlr-typst'.  This file prepares the
 ;; document, adds a page design, and handles slides, images, and citations.
 ;;
+;; The HTML handout follows the same rules.  It can be a web page, or a
+;; fragment for Canvas, which allows only some HTML: no style sheets, no
+;; scripts, and no images kept on this computer.
+;;
 ;; The slides can be boxed, plain, or left out: see `ox-talk-handout-slides'.
 ;; A single slide can differ: "#+begin_slide The answer :handout no".
 
@@ -21,7 +25,10 @@
 
 (require 'cl-lib)
 (require 'oc)
+(require 'oc-basic)
 (require 'ox)
+(require 'ox-html)
+(require 'ox-ia-presenter)
 (require 'ox-rlr-typst)
 (require 'ox-talk-core)
 
@@ -115,6 +122,40 @@ A line \"#+handout_slides:\" overrides this for one file, and the option
 It must define handout-title, handout-slide, handout-cells, and
 handout-image.  To change a detail in one lecture, use \"#+typst:\" lines instead."
   :type 'string)
+
+(defcustom ox-talk-handout-html-css "\
+body { max-width: 42em; margin: 2em auto; padding: 0 1em;
+  font-family: Georgia, \"Libertinus Serif\", serif; line-height: 1.5; color: #222; }
+header { text-align: center; border-bottom: 1px solid #444; margin-bottom: 2em; padding-bottom: 1em; }
+header h1 { margin-bottom: 0.2em; }
+header p { margin: 0.2em 0; }
+header .subtitle { font-size: 1.2em; }
+h2, h3, h4, h5 { line-height: 1.25; margin: 1.6em 0 0.6em; }
+a { color: #1a4b8c; }
+pre { overflow-x: auto; background: #f6f6f6; padding: 0.6em 0.8em; }
+.footpara { display: inline; }
+@media print { .slide { break-inside: avoid; } }
+"
+  "Style sheet of an HTML handout.
+Canvas ignores style sheets, so the look of the slides and tables is in
+`ox-talk-handout-html-styles' instead."
+  :type 'string)
+
+(defcustom ox-talk-handout-html-styles
+  '((slide . "border: 1px solid #aaa; border-radius: 4px; padding: 0.8em 1em 0.2em; margin: 1.2em 0;")
+    (title . "margin: 0 0 0.7em 0; padding-bottom: 0.4em; border-bottom: 1px solid #ccc;")
+    (cells . "display: flex; flex-wrap: wrap; gap: 1em;")
+    (cell . "flex: 1 1 %d%%; min-width: 9em;")
+    (figure . "text-align: center;")
+    (image . "max-width: 100%; max-height: 22em; width: auto; height: auto;")
+    (table . "border-collapse: collapse; margin: 0.8em 0;")
+    (header-cell . "padding: 0.2em 0.8em; border-bottom: 1px solid #444;")
+    (data-cell . "padding: 0.2em 0.8em;")
+    (missing . "border: 1px dashed #b00; padding: 0.5em 1em; display: inline-block;"))
+  "Styles written on each part of an HTML handout, as (PART . CSS).
+Canvas removes properties it does not know, font-weight among them.  The
+%d in `cell' is the column's width."
+  :type '(alist :key-type symbol :value-type string))
 
 ;;; Preparing the document, for any output format
 
@@ -297,7 +338,17 @@ A key that is in no bibliography is shown, since Typst would stop there."
     (:filter-parse-tree . ox-talk-handout--prepare))
   :menu-entry
   '(?H "Export handout"
-       ((?p "To PDF file"
+       ((?h "To HTML file"
+            (lambda (a s v _b) (ox-talk-handout-export-to-html a s v)))
+        (?O "To HTML file and open"
+            (lambda (a s v _b)
+              (let ((file (ox-talk-handout-export-to-html a s v)))
+                (unless a (browse-url-of-file (expand-file-name file))))))
+        (?c "Copy HTML for Canvas"
+            (lambda (_a s v _b) (ox-talk-handout-copy-for-canvas s v)))
+        (?u "Upload to Canvas as a page"
+            (lambda (_a s _v _b) (ox-talk-handout-upload-to-canvas nil s)))
+        (?p "To PDF file"
             (lambda (a s v _b) (ox-talk-handout-export-to-pdf a s v)))
         (?o "To PDF file and open"
             (lambda (a s v _b)
@@ -473,7 +524,305 @@ Images may be anywhere, so the whole disk is Typst's project folder."
            (append org-rlr-typst-compile-command '("--root" "/")))))
     (org-rlr-typst-compile file)))
 
+;;; HTML
+
+(org-cite-register-processor 'talk-handout-html
+  :export-citation #'ox-ia-presenter--cite-citation
+  :export-bibliography #'org-cite-basic-export-bibliography
+  :cite-styles '((("text" "t")) (("author" "a")) (("noauthor" "na"))
+                 (("nocite" "n")) (("nil"))))
+
+(org-export-define-derived-backend 'talk-handout-html 'html
+  :filters-alist
+  '((:filter-options . ox-talk-handout--check-structure)
+    (:filter-parse-tree . ox-talk-handout--prepare))
+  :options-alist
+  '((:subtitle "SUBTITLE" nil nil parse)
+    (:institute "INSTITUTE" nil nil parse)
+    (:handout-slides "HANDOUT_SLIDES" nil ox-talk-handout-slides t)
+    (:cite-export "CITE_EXPORT" nil '((t talk-handout-html)))
+    (:html-doctype "HTML_DOCTYPE" nil "html5")
+    (:html-self-link-headlines nil nil nil)
+    (:html-toplevel-hlevel nil nil 2)
+    (:headline-levels nil "H" 5)
+    (:section-numbers nil "num" nil)
+    (:with-latex nil "tex" 'mathjax)
+    (:with-smart-quotes nil "'" t)
+    (:with-tags nil "tags" nil)
+    (:with-toc nil "toc" nil))
+  :translate-alist
+  '((latex-environment . ox-talk-handout--html-math)
+    (latex-fragment . ox-talk-handout--html-math)
+    (link . ox-talk-handout--html-link)
+    (paragraph . ox-talk-handout--html-paragraph)
+    (special-block . ox-talk-handout--html-special-block)
+    (table . ox-talk-handout--html-table)
+    (table-cell . ox-talk-handout--html-table-cell)
+    (template . ox-talk-handout--html-template)))
+
+(defun ox-talk-handout--css (part)
+  "Return the inline style of PART; see `ox-talk-handout-html-styles'."
+  (or (cdr (assq part ox-talk-handout-html-styles)) ""))
+
+(defun ox-talk-handout--math (element)
+  "Return the math in ELEMENT, a fragment or environment.
+The value is a cons (DISPLAY-P . LATEX), without delimiters."
+  (let ((value (string-trim (org-element-property :value element)))
+        (case-fold-search nil))
+    (cond
+     ((eq (org-element-type element) 'latex-environment)
+      (pcase-dolist (`(,from . ,to) '(("align" . "aligned") ("gather" . "gathered")))
+        (setq value (replace-regexp-in-string
+                     (format "\\\\\\(begin\\|end\\){%s\\*?}" from)
+                     (format "\\\\\\1{%s}" to) value)))
+      (cons t (string-trim
+               (replace-regexp-in-string
+                "\\\\\\(?:begin\\|end\\){\\(?:equation\\|displaymath\\)\\*?}"
+                "" value))))
+     ((string-match-p "\\`\\(?:\\\\\\[\\|\\$\\$\\)" value)
+      (cons t (string-trim (substring value 2 -2))))
+     ((string-prefix-p "\\(" value)
+      (cons nil (string-trim (substring value 2 -2))))
+     ((string-prefix-p "$" value) (cons nil (substring value 1 -1)))
+     (t (cons nil value)))))
+
+(defun ox-talk-handout--html-attribute (text)
+  "Return TEXT escaped for use in an HTML attribute."
+  (replace-regexp-in-string
+   "[ \t\n]+" " " (string-replace "\"" "&quot;" (org-html-encode-plain-text text))))
+
+(defun ox-talk-handout--html-math (element _contents info)
+  "Convert the math in ELEMENT; INFO is the export state.
+A web page shows it with MathJax.  Canvas removes scripts, so there it is
+written as Canvas's own equation editor does."
+  (pcase-let ((`(,display . ,latex) (ox-talk-handout--math element)))
+    (if (not (plist-get info :handout-canvas))
+        (format (if display "\\[%s\\]" "\\(%s\\)") (org-html-encode-plain-text latex))
+      (let* ((latex (replace-regexp-in-string "[ \t\n]+" " " latex))
+             (latex (if display (concat "\\displaystyle " latex) latex))
+             (attribute (ox-talk-handout--html-attribute latex))
+             (image (format "<img class=\"equation_image\" title=\"%s\" \
+src=\"/equation_images/%s?scale=1\" alt=\"LaTeX: %s\" data-equation-content=\"%s\">"
+                            attribute (url-hexify-string (url-hexify-string latex))
+                            attribute attribute)))
+        (if display
+            (format "<span style=\"display: block; text-align: center; margin: 0.8em 0;\">%s</span>"
+                    image)
+          image)))))
+
+(defun ox-talk-handout--html-link (link desc info)
+  "Convert LINK with description DESC; INFO is the export state.
+Canvas cannot show an image on this computer, so its place is marked."
+  (if (or desc (not (org-export-inline-image-p link org-html-inline-image-rules)))
+      (org-html-link link desc info)
+    (let* ((path (org-element-property :path link))
+           (local (string= (org-element-property :type link) "file"))
+           (parent (org-element-lineage link 'paragraph))
+           (caption (ox-talk-handout--text (org-export-get-caption parent)))
+           (attributes (org-export-read-attribute :attr_html parent))
+           (width (plist-get (org-export-read-attribute :attr_typst parent) :width))
+           (style (ox-talk-handout--css 'image)))
+      (cond
+       ((and local (not (file-exists-p path)))
+        (message "Handout: missing image left out: %s" path)
+        "")
+       ((and local (plist-get info :handout-canvas))
+        (cl-pushnew path (cdr (plist-get info :handout-images)) :test #'equal)
+        (format "<span style=\"%s\">Image to add: %s</span>"
+                (ox-talk-handout--css 'missing)
+                (org-html-encode-plain-text (file-name-nondirectory path))))
+       (t
+        ;; A width in percent means the same on paper and on screen.
+        (when (and width (string-match-p "\\`[0-9.]+%\\'" (format "%s" width)))
+          (setq style (format "width: %s; height: auto;" width)))
+        (org-html--format-image
+         (if local (org-export-file-uri path) (org-element-property :raw-link link))
+         (org-combine-plists
+          (list :style style)
+          (and (org-string-nw-p caption)
+               (list :alt (ox-talk-handout--html-attribute caption)))
+          attributes)
+         info))))))
+
+(defun ox-talk-handout--html-paragraph (paragraph contents info)
+  "Convert PARAGRAPH with CONTENTS, centering a figure; INFO is the state."
+  (if (and (string-empty-p (string-trim (or contents "")))
+           (org-element-contents paragraph))
+      ""
+    (string-replace "class=\"figure\""
+                    (format "class=\"figure\" style=\"%s\"" (ox-talk-handout--css 'figure))
+                    (org-html-paragraph paragraph contents info))))
+
+(defun ox-talk-handout--html-table (table contents info)
+  "Convert TABLE with CONTENTS; INFO is the export state."
+  (replace-regexp-in-string
+   "\\`<table" (format "<table style=\"%s\"" (ox-talk-handout--css 'table))
+   (org-html-table table contents info) t t))
+
+(defun ox-talk-handout--html-table-cell (cell contents info)
+  "Convert table CELL with CONTENTS; INFO is the export state."
+  (let ((html (org-html-table-cell cell contents info))
+        (align (org-export-table-cell-alignment cell info)))
+    (if (string-match "\\`\n?<\\(t[hd]\\)" html)
+        (replace-match
+         (format "\\&%s"
+                 (format " style=\"%s text-align: %s;\""
+                         (ox-talk-handout--css
+                          (if (string= (match-string 1 html) "th") 'header-cell 'data-cell))
+                         align))
+         t nil html)
+      html)))
+
+(defun ox-talk-handout--html-cells (slide info)
+  "Return the contents of SLIDE as columns; INFO is the export state."
+  (let* ((cells (seq-filter #'org-string-nw-p
+                            (mapcar (lambda (e) (org-export-data e info))
+                                    (org-element-contents slide))))
+         (columns (if (= (length cells) 4) 2 (min 3 (length cells)))))
+    (if (cdr cells)
+        (format "<div style=\"%s\">\n%s</div>"
+                (ox-talk-handout--css 'cells)
+                (mapconcat
+                 (lambda (cell)
+                   (format "<div style=\"%s\">\n%s\n</div>\n"
+                           ;; A little less than an equal share, for the gaps.
+                           (format (ox-talk-handout--css 'cell) (- (/ 100 columns) 5))
+                           (string-trim cell)))
+                 cells ""))
+      (or (car cells) ""))))
+
+(defun ox-talk-handout--curl-quotes (title)
+  "Return TITLE, a list of objects, with curly quotation marks.
+Org does this only for text in the document itself."
+  (mapcar (lambda (object)
+            (if (not (stringp object)) object
+              (setq object (replace-regexp-in-string
+                            "\\(\\`\\|[[:space:]([]\\)\"" "\\1“" object))
+              (setq object (replace-regexp-in-string
+                            "\\(\\`\\|[[:space:]([]\\)'" "\\1‘" object))
+              (string-replace "'" "’" (string-replace "\"" "”" object))))
+          title))
+
+(defun ox-talk-handout--html-special-block (block contents info)
+  "Convert BLOCK with CONTENTS; INFO is the export state."
+  (let ((style (org-element-property :talk-style block))
+        (title (org-string-nw-p
+                (org-export-data (ox-talk-handout--curl-quotes
+                                  (org-element-property :talk-title block))
+                                 info)))
+        (body (string-trim
+               (if (org-element-property :talk-cells block)
+                   (ox-talk-handout--html-cells block info)
+                 (or contents "")))))
+    (cond
+     ((and style (string-empty-p body) (org-element-contents block)) "")
+     ((equal style "boxed")
+      (format "<div class=\"slide\" style=\"%s\">\n%s%s\n</div>"
+              (ox-talk-handout--css 'slide)
+              (if title
+                  (format "<p style=\"%s\"><strong>%s</strong></p>\n"
+                          (ox-talk-handout--css 'title) title)
+                "")
+              body))
+     ((equal style "plain")
+      (concat (and title (format "<p><strong>%s</strong></p>\n" title)) body))
+     ((ox-talk-block-p block "cell") body)
+     (t (org-html-special-block block contents info)))))
+
+(defun ox-talk-handout--html-template (contents info)
+  "Return the whole web page around CONTENTS; INFO is the export state."
+  (let* ((front (ox-talk-handout--front-matter info))
+         (title (cdr (assoc "title" front))))
+    (concat
+     "<!DOCTYPE html>\n"
+     (format "<html lang=\"%s\">\n<head>\n" (plist-get info :language))
+     "<meta charset=\"utf-8\">\n"
+     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+     (format "<title>%s</title>\n"
+             (org-html-encode-plain-text
+              (mapconcat #'ox-talk-handout--text title " ")))
+     "<style>\n" ox-talk-handout-html-css "</style>\n"
+     (org-html--build-mathjax-config info)
+     "</head>\n<body>\n"
+     (and front
+          (format "<header>\n%s</header>\n"
+                  (mapconcat
+                   (lambda (item)
+                     (format (if (string= (car item) "title")
+                                 "<h1>%2$s</h1>\n"
+                               "<p class=\"%s\">%s</p>\n")
+                             (car item)
+                             (mapconcat (lambda (line)
+                                          (string-trim (org-export-data line info)))
+                                        (cdr item) "<br>")))
+                   front "")))
+     contents "\n</body>\n</html>\n")))
+
+;;; Canvas
+
+(defun ox-talk-handout--drop-ids (html)
+  "Remove from HTML the ids Org made up, unless a link uses them.
+They change with every export, and would fill a page's history in Canvas."
+  (replace-regexp-in-string
+   " id=\"\\(?:outline-container-\\|text-\\)?org[0-9a-f]+\""
+   (lambda (match)
+     (let ((id (substring match 5 -1)))
+       (if (string-search (format "href=\"#%s\"" id) html) match "")))
+   html t t))
+
+(defun ox-talk-handout--canvas-html (&optional subtreep visible-only)
+  "Return the handout as HTML for a Canvas page, without its title.
+SUBTREEP and VISIBLE-ONLY are as in `org-export-as'."
+  (let* ((images (list 'images))
+         (html (org-export-as 'talk-handout-html subtreep visible-only t
+                              (list :handout-canvas t :handout-images images))))
+    (when (cdr images)
+      (message "Handout: add these images in Canvas: %s"
+               (mapconcat #'file-name-nondirectory (reverse (cdr images)) ", ")))
+    (string-trim (ox-talk-handout--drop-ids html))))
+
 ;;; Commands
+
+;;;###autoload
+(defun ox-talk-handout-export-to-html (&optional async subtreep visible-only)
+  "Export the current lecture's handout to an HTML file.
+ASYNC, SUBTREEP, and VISIBLE-ONLY are as in `org-export-to-file'.  Return
+the file's name."
+  (interactive)
+  (let ((org-export-coding-system 'utf-8-unix))
+    (org-export-to-file 'talk-handout-html
+        (ox-talk-handout--output-name ".html" subtreep)
+      async subtreep visible-only)))
+
+;;;###autoload
+(defun ox-talk-handout-copy-for-canvas (&optional subtreep visible-only)
+  "Copy the current lecture's handout as HTML for Canvas.
+Paste it into the HTML editor of a Canvas page.  SUBTREEP and VISIBLE-ONLY
+are as in `org-export-as'."
+  (interactive)
+  (kill-new (ox-talk-handout--canvas-html subtreep visible-only))
+  (message "%sCopied; paste it into the HTML editor in Canvas"
+           (if-let* ((last (current-message))
+                     ((string-prefix-p "Handout: add" last)))
+               (concat last "\n")
+             "")))
+
+(declare-function canvas-page-upload "canvas-page" (&optional publish))
+(declare-function canvas-page-upload-subtree "canvas-page" (&optional publish))
+
+;;;###autoload
+(defun ox-talk-handout-upload-to-canvas (&optional publish subtreep)
+  "Upload the current lecture's handout to Canvas as a page.
+This is `canvas-page-upload' with the handout as the page: use it instead
+of that command, which would include speaker notes.  With a prefix argument
+PUBLISH, publish the page.  With SUBTREEP, upload the subtree at point."
+  (interactive "P")
+  (require 'canvas-page)
+  (cl-letf (((symbol-function 'canvas-org-export-body)
+             #'ox-talk-handout--canvas-html))
+    (if subtreep
+        (canvas-page-upload-subtree publish)
+      (canvas-page-upload publish))))
 
 ;;;###autoload
 (defun ox-talk-handout-export-to-buffer (&optional async subtreep visible-only)

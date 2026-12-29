@@ -182,5 +182,118 @@ Text.[fn:1]
     (should (> count 10))
     (should (string-search "Night of Fire" out))))
 
+;;; HTML
+
+(defun ox-talk-handout-test-html (org &optional canvas)
+  "Return the string ORG as the body of an HTML handout, for CANVAS or not."
+  (with-temp-buffer
+    (setq default-directory (expand-file-name "fixtures/" ox-talk-handout-test-dir))
+    (insert org)
+    (let ((org-inhibit-startup t)) (org-mode))
+    (if canvas (ox-talk-handout--canvas-html)
+      (org-export-as 'talk-handout-html nil nil t))))
+
+(defconst ox-talk-handout-test-lecture "\
+#+title: Title
+* Reasons
+Prose.
+#+begin_slide Pascal's \"bet\" :cells yes
+- One
+
+- Two
+#+begin_note
+SECRET
+#+end_note
+
+| a | b |
+| c | d |
+#+end_slide
+#+begin_note
+SECRET
+#+end_note
+- item
+  #+begin_note
+  SECRET
+  #+end_note
+")
+
+(ert-deftest ox-talk-handout-html-streams ()
+  (dolist (canvas '(nil t))
+    (let ((html (ox-talk-handout-test-html ox-talk-handout-test-lecture canvas)))
+      (should-not (string-search "SECRET" html))
+      (should (string-search "Prose." html))
+      (should (string-search "border: 1px solid" html))
+      (should (string-search "<strong>Pascal’s “bet”</strong>" html))
+      (should (string-search "display: flex" html))
+      (should (string-search "<th " html))))
+  (should-error (ox-talk-handout-test-html "#+begin_note\nSECRET\n") :type 'user-error)
+  (should-not (string-search "Body" (ox-talk-handout-test-html
+                                     "#+begin_slide T :handout no\nBody\n#+end_slide\nEnd\n"))))
+
+(ert-deftest ox-talk-handout-canvas-keeps-styles ()
+  "Only use CSS that Canvas keeps (its canvas_sanitize.rb, December 2026)."
+  (let ((allowed '("border" "border-radius" "border-bottom" "border-collapse" "display"
+                   "flex" "flex-wrap" "gap" "height" "margin" "max-height" "max-width"
+                   "min-width" "padding" "padding-bottom" "text-align" "width")))
+    (pcase-dolist (`(,_ . ,css) ox-talk-handout-html-styles)
+      (dolist (declaration (split-string css ";" t "[ \n]+"))
+        (should (member (car (split-string declaration ":")) allowed))))))
+
+(ert-deftest ox-talk-handout-html-math ()
+  (let ((org "A \\(x < y\\) and $z$.\n\\begin{align*}\na &= b\n\\end{align*}\n"))
+    (let ((html (ox-talk-handout-test-html org)))
+      (should (string-search "\\(x &lt; y\\) and \\(z\\)" html))
+      (should (string-search "\\[\\begin{aligned}" html)))
+    (let ((html (ox-talk-handout-test-html org t)))
+      (should (string-search "src=\"/equation_images/x%2520%253C%2520y?scale=1\"" html))
+      (should (string-search "data-equation-content=\"x &lt; y\"" html))
+      (should (string-search "\\displaystyle \\begin{aligned} a &amp;= b" html))
+      (should-not (string-search "\\(" html)))))
+
+(ert-deftest ox-talk-handout-html-images ()
+  (let ((org "#+caption: Pascal\n[[file:../../sample-lecture/pascal.jpeg]]\n"))
+    (let ((html (ox-talk-handout-test-html org)))
+      (should (string-search "alt=\"Pascal\"" html))
+      (should (string-search "max-width: 100%" html)))
+    (let ((html (ox-talk-handout-test-html org t)))
+      (should (string-search "Image to add: pascal.jpeg" html))
+      (should-not (string-search "<img" html)))))
+
+(ert-deftest ox-talk-handout-html-citations ()
+  (let ((org "#+bibliography: refs.bib\nText [cite:@pascal1670 233].\n"))
+    (should (string-search "(Pascal 1670, 233)" (ox-talk-handout-test-html org)))
+    (should-not (string-search "Pensées" (ox-talk-handout-test-html org)))
+    (should (string-search "Pensées" (ox-talk-handout-test-html
+                                      (concat org "\n#+print_bibliography:\n"))))))
+
+(ert-deftest ox-talk-handout-html-ids ()
+  (let ((html (ox-talk-handout-test-html "* One\n* Two\nSee [[*One][one]].\n" t)))
+    (should (string-match "href=\"#\\(org[0-9a-f]+\\)\"" html))
+    (should (string-search (format "<h2 id=\"%s\"" (match-string 1 html)) html))
+    (should (string-search "<h2>Two" html))))
+
+(ert-deftest ox-talk-handout-canvas-upload ()
+  "The real upload command sends the handout; nothing goes to Canvas here."
+  (let ((elisp (expand-file-name "../../rlr-canvas/elisp" ox-talk-handout-test-dir))
+        sent)
+    (skip-unless (file-exists-p (expand-file-name "canvas-page.el" elisp)))
+    (let ((load-path (cons elisp load-path)))
+      (require 'canvas-page)
+      (cl-letf (((symbol-function 'canvas-api-request)
+                 (lambda (method _path &optional params &rest _)
+                   (when (equal method "PUT") (setq sent params))
+                   nil))
+                ((symbol-function 'canvas-api-read-course-id) (lambda (&rest _) 1))
+                ((symbol-function 'canvas-api-domain) (lambda (&rest _) "example.com")))
+        (with-temp-buffer
+          (insert ox-talk-handout-test-lecture)
+          (let ((org-inhibit-startup t)) (org-mode))
+          (ox-talk-handout-upload-to-canvas))))
+    (let ((page (cdr (assoc "wiki_page" sent))))
+      (should (equal (cdr (assoc "title" page)) "Title"))
+      (should (equal (cdr (assoc "published" page)) "false"))
+      (should (string-search "Prose." (cdr (assoc "body" page))))
+      (should-not (string-search "SECRET" (cdr (assoc "body" page)))))))
+
 (provide 'ox-talk-handout-test)
 ;;; ox-talk-handout-test.el ends here

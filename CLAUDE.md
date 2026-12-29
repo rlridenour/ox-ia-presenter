@@ -33,8 +33,8 @@ Tabs in the fixtures are significant.
   keep to this, since it is what stops notes from leaking onto the screen.
 
 - `ox-talk-handout.el`: the handout. PDF through Typst, derived from the user's `ox-rlr-typst`
-  (its own repository). `ox-talk-handout--prepare` removes notes before conversion and is meant
-  to be shared with the planned HTML handout.
+  (its own repository). HTML is derived from Org's. `ox-talk-handout--prepare`
+  removes notes before conversion, for both.
 
 ## Decisions
 
@@ -46,8 +46,14 @@ Handouts:
 - Cite with `label("key")`; `<key>` fails for keys such as `:2010aa`.
 - The template is a string in the Lisp file because only `.el` files are copied to `user-lisp`.
 - Typst runs with `--root /`, so images may be anywhere.
-- HTML handout is next, agreed 2026-12-28: same rules, inline styles on each box, since Canvas
-  drops stylesheets. Must be tested in Canvas, math included.
+- HTML: one backend, `talk-handout-html`, for web pages and, with `:handout-canvas`, for Canvas.
+  Styles are inline because Canvas drops style sheets.
+- Canvas facts, from `canvas_sanitize.rb` in instructure/canvas-lms (read 2026-12-29): borders,
+  flex, and padding are kept; `font-weight`, `style` and `script` elements, and `data:` images
+  are not. Equations are `img.equation_image` with a doubly encoded `/equation_images/` address.
+- Uploading rebinds `canvas-org-export-body` around the user's `canvas-page-upload`
+  (rlr-canvas repository). It must never reach Org's own HTML export, which includes notes.
+- Not yet tried in a real Canvas page. Uploading images to Canvas is not built.
 
 Presentations:
 

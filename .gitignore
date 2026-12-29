@@ -28,6 +28,7 @@ test/verify/*.md
 # Exported handouts
 *-handout.typ
 *-handout.pdf
+*-handout.html
 
 # Exported documents
 *.iapresenter
