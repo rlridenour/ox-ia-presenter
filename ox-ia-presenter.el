@@ -115,7 +115,7 @@ It is how an export can tell that a document was edited in the app."
 A plist: :directory is its assets folder, :ours the names of images from
 the last export, and :files a list whose cdr collects (NAME . SOURCE).")
 
-(defconst ox-ia-presenter--slide-options '("layout" "cells")
+(defconst ox-ia-presenter--slide-options '("layout" "cells" "handout")
   "Options allowed on a \"#+begin_slide\" line.")
 
 ;;; Line markers

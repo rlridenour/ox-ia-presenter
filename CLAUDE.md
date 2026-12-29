@@ -7,7 +7,8 @@ full specification; this file records decisions made since.
 
 ```sh
 emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
-emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile *.el; rm -f *.elc
+emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -L ../ox-rlr-typst -f batch-byte-compile *.el; rm -f *.elc
 emacs -Q --batch -L . -l ox-ia-presenter sample-lecture/pascal-wager.org -f ox-ia-presenter-export-to-file
 ```
 
@@ -31,7 +32,24 @@ Tabs in the fixtures are significant.
   math). On slides those lines get no tab; in notes they are dropped. New converters must
   keep to this, since it is what stops notes from leaking onto the screen.
 
+- `ox-talk-handout.el`: the handout. PDF through Typst, derived from the user's `ox-rlr-typst`
+  (its own repository). `ox-talk-handout--prepare` removes notes before conversion and is meant
+  to be shared with the planned HTML handout.
+
 ## Decisions
+
+Handouts:
+- Slides are boxed by default; `#+handout_slides:` and `:handout` give boxed, plain, or no.
+- Notes are deleted from the tree. `#+begin_notes` and broken blocks stop the export.
+- Only the cited entries are embedded in the Typst file, copied from the bibliography. Typst
+  rejects a whole file for one bad entry, and the user's main one is large.
+- Cite with `label("key")`; `<key>` fails for keys such as `:2010aa`.
+- The template is a string in the Lisp file because only `.el` files are copied to `user-lisp`.
+- Typst runs with `--root /`, so images may be anywhere.
+- HTML handout is next, agreed 2026-12-28: same rules, inline styles on each box, since Canvas
+  drops stylesheets. Must be tested in Canvas, math included.
+
+Presentations:
 
 - Slide titles go on the `#+begin_slide` line. A headline inside a slide or note block, or an
   unclosed one, stops the export, because Org drops such blocks silently.

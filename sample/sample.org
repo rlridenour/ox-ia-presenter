@@ -11,7 +11,7 @@ Each note says how its slide was made. The title slide comes from the keywords a
 the file, and the logo from the logo keyword.
 #+end_note
 
-This paragraph is outside every block, so it is handout text. It is not exported.
+This paragraph is outside every block, so it is handout text. It is not on any slide.
 
 * Text
 

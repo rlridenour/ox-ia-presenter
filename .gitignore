@@ -25,5 +25,9 @@ sample-lecture/*.md
 # Exported verification deck
 test/verify/*.md
 
+# Exported handouts
+*-handout.typ
+*-handout.pdf
+
 # Exported documents
 *.iapresenter

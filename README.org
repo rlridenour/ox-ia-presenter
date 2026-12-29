@@ -189,6 +189,43 @@ is passed on untouched, so start a line with a real tab to show it on the slide.
 unclosed blocks, missing images, content that notes will lose, and unknown options. Exporting
 runs it for you.
 
+* Handouts
+
+=ox-talk-handout.el= makes a PDF handout from the same file: headlines, the text outside
+blocks, and the slides, each in a box. Speaker notes are never included. It also needs
+[[https://github.com/rlridenour/ox-rlr-typst][ox-rlr-typst]] and [[https://typst.app][Typst]] (tested with Typst 0.15.1). Copy =ox-talk-handout.el= and
+=ox-rlr-typst.el= to =user-lisp= as well, and add:
+
+#+name: handout-setup
+#+begin_src emacs-lisp
+(use-package ox-talk-handout
+  :ensure nil
+  :after ox)
+#+end_src
+
+| Key           | Result                              |
+|---------------+-------------------------------------|
+| =C-c C-e H o= | PDF, opened                         |
+| =C-c C-e H p= | PDF                                 |
+| =C-c C-e H t= | Typst file                          |
+| =C-c C-e H T= | Typst, in a temporary buffer        |
+
+=lecture.org= becomes =lecture-handout.pdf=.
+
+- *Slides:* choose =boxed=, =plain=, or =no= for a whole file with =#+handout_slides: plain=, or
+  for one slide with =:handout=, as in =#+begin_slide The answer :handout no=.
+- *Titles:* a slide's title is left out when it only repeats the headline above it.
+- *Columns:* =:cells yes= puts the parts of a slide side by side, as in the presentation. Other
+  slide options have no effect.
+- *Images:* at most 2.5 inches tall. For another size, put =#+attr_typst: :width 50%= above one.
+- *Footnotes* work outside slides and inside them.
+- *Citations* are author-date. Add =#+print_bibliography:= where you want the list of works.
+- *Design:* =#+typst:= lines change one lecture, such as =#+typst: #set text(size: 12pt)=. The
+  setting =ox-talk-handout-typst-template= holds the whole design.
+
+A broken block, or =#+begin_notes= for =#+begin_note=, stops the export, so that notes are not
+printed by mistake.
+
 * Settings
 
 See =M-x customize-group RET ox-ia-presenter=. You can change the heading levels, the theme of new
@@ -201,4 +238,5 @@ iA Presenter, so that other exporters can use it. Run the tests with:
 
 #+begin_src sh
 emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
 #+end_src
