@@ -9,7 +9,7 @@ full specification; this file records decisions made since.
 emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
 emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
 emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -L ../ox-rlr-typst -f batch-byte-compile *.el; rm -f *.elc
-emacs -Q --batch -L . -l ox-ia-presenter sample-lecture/pascal-wager.org -f ox-ia-presenter-export-to-file
+emacs -Q --batch -L . -l ox-ia-presenter sample/sample.org -f ox-ia-presenter-export-to-file
 ```
 
 `test/verify/verify.org` is the deck for checking iA Presenter's behavior by eye. Export it the
@@ -17,7 +17,7 @@ same way as the sample. Its raw export blocks bypass the exporter's protections 
 
 The example in `README.org` is tested too.
 
-`test/fixtures/pascal-wager.md` is the expected export of the sample. If the sample or the
+`test/fixtures/sample.md` is the expected export of the sample. If the sample or the
 format changes on purpose, export again, read the diff, and copy the new file over it.
 Tabs in the fixtures are significant.
 

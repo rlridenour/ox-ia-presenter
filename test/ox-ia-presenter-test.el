@@ -18,10 +18,12 @@
   "Show the tabs in STRING."
   (replace-regexp-in-string "\t" "⇥" string))
 
-(defun ox-ia-presenter-test-export (org)
-  "Export the string ORG, showing tabs."
+(defun ox-ia-presenter-test-export (org &optional directory)
+  "Export the string ORG, showing tabs.
+Files in it are relative to DIRECTORY, by default \"fixtures/\"."
   (with-temp-buffer
-    (setq default-directory (expand-file-name "fixtures/" ox-ia-presenter-test-dir))
+    (setq default-directory (expand-file-name (or directory "fixtures/")
+                                              ox-ia-presenter-test-dir))
     (insert org)
     (let ((org-inhibit-startup t)) (org-mode))
     (ox-ia-presenter-test-visible (org-export-as 'ia-presenter))))
@@ -64,11 +66,12 @@
 
 (ert-deftest ox-ia-presenter-sample ()
   (let ((out (ox-ia-presenter-test-export
-              (ox-ia-presenter-test-file "../sample-lecture/pascal-wager.org"))))
+              (ox-ia-presenter-test-file "../sample/sample.org")
+              "../sample/")))
     (should (equal out (ox-ia-presenter-test-visible
-                        (ox-ia-presenter-test-file "fixtures/pascal-wager.md"))))
+                        (ox-ia-presenter-test-file "fixtures/sample.md"))))
     ;; Handout text, HTML, entities, and markers.
-    (should-not (string-match-p "Blaise\\|</?[a-z]\\|&[#a-z]\\|[\uE000-\uE002]" out))))
+    (should-not (string-match-p "handout text\\|</?[a-z]\\|&[#a-z]\\|[\uE000-\uE002]" out))))
 
 (ert-deftest ox-ia-presenter-original-sample-is-refused ()
   (should (equal (mapcar #'car

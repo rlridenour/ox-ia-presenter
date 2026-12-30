@@ -104,7 +104,7 @@ Prose.
                   "#+handout_images: yes\n[[file:nowhere.png]]\n\nEnd\n") "End")))
 
 (ert-deftest ox-talk-handout-images-are-chosen ()
-  (let* ((image "[[file:../../sample-lecture/pascal.jpeg]]\n")
+  (let* ((image "[[file:../../sample/fig/diogenes.jpeg]]\n")
          (yes "#+attr_handout: :image yes\n")
          (has (lambda (org) (and (string-search "handout-image(" (ox-talk-handout-test-export org))
                                  t))))
@@ -138,7 +138,7 @@ Prose.
                     :type 'user-error))))
 
 (ert-deftest ox-talk-handout-image-line-is-not-on-slides ()
-  (let ((slide "#+begin_slide P\n%s[[file:../../sample-lecture/pascal.jpeg]]\n#+end_slide\n"))
+  (let ((slide "#+begin_slide P\n%s[[file:../../sample/fig/diogenes.jpeg]]\n#+end_slide\n"))
     (cl-flet ((export (org) (with-temp-buffer
                               (setq default-directory
                                     (expand-file-name "fixtures/" ox-talk-handout-test-dir))
@@ -213,8 +213,8 @@ Text.[fn:1]
       (delete-file file))))
 
 (ert-deftest ox-talk-handout-sample-has-no-notes ()
-  "Every note in the sample lecture stays out of the handout."
-  (let* ((file (expand-file-name "../sample-lecture/pascal-wager.org"
+  "Every note in the sample presentation stays out of the handout."
+  (let* ((file (expand-file-name "../sample/sample.org"
                                  ox-talk-handout-test-dir))
          (org (with-temp-buffer (insert-file-contents file) (buffer-string)))
          (default-directory (file-name-directory file))
@@ -226,7 +226,7 @@ Text.[fn:1]
         (setq count (1+ count))
         (should-not (string-search (substring line 0 (min 30 (length line))) out))))
     (should (> count 10))
-    (should (string-search "Night of Fire" out))))
+    (should (string-search "so it is handout text" out))))
 
 ;;; HTML
 
@@ -297,14 +297,14 @@ SECRET
       (should-not (string-search "\\(" html)))))
 
 (ert-deftest ox-talk-handout-html-images ()
-  (let ((org "#+caption: Pascal\n#+attr_handout: :image yes\n[[file:../../sample-lecture/pascal.jpeg]]\n"))
+  (let ((org "#+caption: Pascal\n#+attr_handout: :image yes\n[[file:../../sample/fig/diogenes.jpeg]]\n"))
     (let ((html (ox-talk-handout-test-html org)))
       (should (string-search "alt=\"Pascal\"" html))
       (should (string-search "max-width: 100%" html)))
     (let ((html (ox-talk-handout-test-html org t)))
-      (should (string-search "Image to add: pascal.jpeg" html))
+      (should (string-search "Image to add: diogenes.jpeg" html))
       (should-not (string-search "<img" html))))
-  (let ((org "#+begin_slide Pascal\n[[file:../../sample-lecture/pascal.jpeg]]\n#+end_slide\nEnd\n"))
+  (let ((org "#+begin_slide Pascal\n[[file:../../sample/fig/diogenes.jpeg]]\n#+end_slide\nEnd\n"))
     (dolist (canvas '(nil t))
       (let ((html (ox-talk-handout-test-html org canvas)))
         (should (string-search "End" html))

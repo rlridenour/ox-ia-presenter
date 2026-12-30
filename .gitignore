@@ -20,7 +20,7 @@ dist/
 .DS_Store
 
 # Exported lectures
-sample-lecture/*.md
+sample/*.md
 
 # Exported verification deck
 test/verify/*.md

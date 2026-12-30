@@ -1,0 +1,383 @@
+#+title: Org lectures to HTML slides: handoff prompt for a coding agent
+#+startup: showall
+
+* What we are building
+
+I am a philosophy professor. I write each lecture as one Org file holding slides, speaker notes,
+and handout text. A package of mine already exports that file to iA Presenter and to handouts. I now
+want to present *without iA Presenter*:
+
+1. *HTML slides*, themed with CSS that I can edit.
+2. *A presenter app* that shows my speaker notes while the audience sees only the slides.
+
+My existing lecture files must keep working, with as few changes as possible. The iA Presenter and
+handout exports must keep working too: this is another output, not a replacement.
+
+| In the Org file         | Audience       | Presenter app | Handout       |
+|-------------------------+----------------+---------------+---------------|
+| =#+begin_slide= block   | yes            | yes           | yes, boxed    |
+| =#+begin_note= block    | *never*        | yes           | *never*       |
+| Level 1 and 2 headlines | yes, as slides | yes           | yes           |
+| Everything else         | no             | no            | yes           |
+
+* How to work
+
+- Start in plan mode. Read this file, then =CLAUDE.md=, =README.org=, =ox-talk-core.el=, and
+  =sample/sample.org=. Ask the questions at the end, then propose a plan.
+- Stop after each milestone so that I can try it. Give me a short checklist of what to look at.
+- Parts headed "Proposed" are suggestions. Everything else about the file format is settled.
+- Say plainly what you have not seen working. You can check slides in headless Chrome, but not
+  how they look on my projector, or how AirPlay behaves.
+- Use git. Record decisions and test commands in =CLAUDE.md=. Ask before pushing.
+
+* What exists already
+
+** This repository (=~/github/ox-ia-presenter=)
+
+| File                 | What it does                                                           |
+|----------------------+------------------------------------------------------------------------|
+| =ox-talk-core.el=    | Sorts a parsed document into slides, notes, and handout text. Reuse it |
+| =ox-ia-presenter.el= | iA Presenter backend (from =md=), linter, native documents             |
+| =ox-talk-handout.el= | PDF handout through Typst; HTML handout for the web and Canvas         |
+| =sample/sample.org=  | 49 slides showing every kind of slide and option. The main test deck   |
+| =test/=              | ERT tests, run with =emacs --batch=                                    |
+
+** =slipshow-presenter= (=~/github/slipshow-presenter=)
+
+*Read its =CLAUDE.md= before designing the app.* It is my native SwiftUI presenter, for Mac and
+iPad, for talks made with Slipshow. It has notes with adjustable size, a slide preview, a timer, a
+table of contents, a blank-screen key, Bluetooth remote support, and a separate audience display.
+Presenting from an iPad to an Apple TV over AirPlay has been confirmed on hardware.
+
+Why it had to be native: Safari on an iPad can only mirror its screen to AirPlay, so a presenter
+page in a browser would show the audience my notes. An app can drive the second display by itself,
+through the =windowExternalDisplayNonInteractive= scene role.
+
+** Versions on my Mac (December 2026)
+
+Emacs 31.1, Org 9.8.7, Typst 0.15.1, Chrome 159, Swift 6.4.4. My Emacs loads packages from
+=~/.config/emacs/user-lisp/=. *Only =.el= files are copied there*, so CSS and JavaScript must
+either be strings in a Lisp file, as the handout templates are, or be found through a setting.
+
+* The source format
+
+#+begin_src org
+,#+title: Pascal's Wager
+,#+subtitle: The Rationality of Faith
+,#+author: Dr. Ridenour
+,#+institute: Department of Philosophy\\Oklahoma Baptist University
+,#+date: December 23, 2026
+,#+logo: fig/school.png
+
+,#+begin_note
+This note belongs to the title slide.
+,#+end_note
+
+,* Introduction
+
+This paragraph is handout text. It is not on any slide.
+
+,** Pascal :noslide:
+
+,#+begin_slide Two views :layout Title-and-Columns :cells yes
+,#+begin_cell
+,*For*
+- One reason
+,#+end_cell
+
+,#+caption: Blaise Pascal
+,#+attr_presenter: :size contain
+[[file:pascal.jpeg]]
+
+,#+begin_note
+This note belongs to the slide it is inside.
+,#+end_note
+,#+end_slide
+
+,#+begin_note
+So does this one, because that is the nearest slide above it.
+,#+end_note
+#+end_src
+
+** Rules, all implemented in the core
+
+- Title, subtitle, author, institute, and date make the title slide. =\\= starts a new line.
+- A level 1 headline makes a section slide, and level 2 a subsection slide, unless the headline is
+  itself tagged =:noslide:=. The tag does not affect the slides below it. Deeper headlines are
+  handout only.
+- Each =slide= block makes a slide, at any depth. The rest of its first line is the title, then
+  =:key value= options. The title may be empty.
+- A note belongs to its enclosing slide, or else to the nearest slide before it, of any kind.
+  Several notes join in order.
+- Lists, tables, and images outside slide blocks are handout text.
+- A headline inside a slide or note block makes Org drop the whole block *silently*. So does a
+  missing =#+end_=. Such a file must stop the export, with line numbers.
+
+** Slide options
+
+- =:cells yes=: each top-level element of the slide is a separate cell, and the title is another.
+  =#+begin_cell= groups several elements into one cell. Without it, everything on the slide is
+  one block.
+- =:layout NAME=: see "Layouts" below.
+- =:handout no|plain|boxed= is for the handout. Ignore it.
+
+** Image options
+
+=#+attr_presenter:= takes =size=, =x=, =y=, =background=, =filter=, =opacity=, =title=, =alt=, and
+=class=. The sample uses =size= (=contain= or =cover=), =y=, =background=, and =opacity=. A
+=#+caption:= is shown below the image. The =#+logo:= line takes the same options after the file
+name, and the logo goes on the right of the title slide.
+
+Two other lines belong to the handout. Ignore them: =#+attr_handout:= and =#+attr_typst:=.
+
+** Also used on slides
+
+Nested, numbered, definition, and checkbox lists; tables; quotations; code; links; inline and
+display math, including =align=; and citations such as =[cite:@pascal1670 233]=, which become
+(Pascal 1670, 233). A table's first row is its header, even without a rule below it.
+
+* What must change in my files
+
+Nearly nothing. The only markup tied to iA Presenter is raw Markdown:
+
+| In the file                                | Where                                       |
+|--------------------------------------------+---------------------------------------------|
+| =#+ia-presenter: ### Heading= in a cell    | six cells in the sample                     |
+| =#+begin_export ia-presenter= block        | the last slide of the sample                |
+
+An HTML exporter skips both, as Org does for any other backend, so those headings would vanish.
+
+*Proposed:* let a cell have a title, =#+begin_cell The heading=, and teach all the exporters
+about it. It replaces the six raw lines with ordinary markup that also works in the handout, where
+they are missing now. At present the text after =#+begin_cell= is ignored. For the rest,
+=#+begin_export html= already exists. The linter should mention any raw iA Presenter lines it skips.
+
+I would rather have the new exporter handle something than edit every lecture. If you want any
+other change to the format, ask me first.
+
+* Emacs side
+
+** Reusing the core
+
+=(ox-talk-classify TREE FRONT)= returns =(:slides ... :handout ...)=. Each slide is a plist:
+
+| Key        | Value                                                           |
+|------------+-----------------------------------------------------------------|
+| =:kind=    | =title=, =section=, =subsection=, or =slide=                    |
+| =:title=   | list of Org objects, or nil                                     |
+| =:options= | alist of strings; read one with =(ox-talk-option SLIDE "cells")= |
+| =:content= | list of elements for the audience                               |
+| =:notes=   | list of elements for the speaker                                |
+| =:element= | the headline or block it came from                              |
+
+It changes the tree it is given. Also use =ox-talk-structure-problems= (broken blocks, read from the
+raw text) and =ox-talk-parse-slide-line=.
+
+Several things a second slide exporter needs are private functions in =ox-ia-presenter.el=: the
+title slide (=--front=, =--logo=, =--split-lines=), the tree rebuilding (=--build-tree=), citations
+(=--cite-citation=), and the linter. *Proposed:* move the general ones into the core, as a first step
+of its own with no change in output, and keep iA Presenter's syntax where it is.
+
+** The backend
+
+*Proposed:* a new =ox-talk-html.el=, with a backend derived from =html=. Follow the pattern in
+=ox-ia-presenter--build-tree=: a parse-tree filter replaces the document with slides only, so
+handout text is never converted. =ox-talk-handout.el= already has HTML versions of math, tables,
+citations, and curly quotes to learn from.
+
+Give it an export menu entry with "to file" and "to file and open". These keys are taken: =p= (iA
+Presenter), =H= (handout), =y= (my Typst exporter), and =h= (Org's HTML).
+
+** Problems already met
+
+Each of these cost time in the earlier exporters:
+
+- Org's HTML backend converts *any* special block, so an unhandled =note= block becomes ordinary
+  visible text. Remove or separate notes before conversion, and test for it.
+- Slide titles come from the block's first line, not from parsed text. They get no curly quotes
+  and no macro expansion. See =ox-talk-handout--curl-quotes=.
+- =\\= directly before a word, as in the institute line, is misread as LaTeX. Split the raw text.
+- Org numbers captions ("Figure 1:"). That is wrong on a slide.
+- Org's =csl= and =basic= citation processors gave poor results. Use our own processor.
+- An image used as a link's text needs =org-export-insert-image-links= to be recognized.
+- Org gives a table a header only if a rule follows its first row, and my tables often have none.
+  Add the rule before conversion; see =ox-talk-handout--add-header-rule=.
+- =snake_case= becomes a subscript unless the file says =#+options: ^:{}=. That is Org's default.
+
+* The HTML
+
+** Proposed structure
+
+#+begin_src html
+<section class="slide" data-kind="slide" data-layout="title-and-columns" data-cells="2">
+  <h2>Two views</h2>
+  <div class="cells">
+    <div class="cell">...</div>
+    <div class="cell"><figure class="contain">...</figure></div>
+  </div>
+  <aside class="notes">...</aside>
+</section>
+#+end_src
+
+Plain, meaningful HTML, with every decision about looks left to CSS. The =section= and
+=aside class="notes"= elements are also what reveal.js expects, which keeps that choice open.
+
+** Requirements
+
+- *One self-contained file.* Images, fonts, math, CSS, and JavaScript are all inside it. It must work
+  offline in a classroom, and an iPad app opening one file cannot read its neighbors. Scale down
+  very large photos; the full file must still open quickly.
+- *Fixed shape*, 16:9, scaled to fit any screen, so that a slide looks the same everywhere.
+  Text that does not fit must be reported to me while I am writing, not found out in class.
+- *Math offline.* The web handout loads MathJax from the internet, which will not do here. KaTeX,
+  built into the file, is the obvious candidate. Check =\Pr=, =\neg=, =\land=, =\forall=, =\infty=,
+  =\text=, =aligned=, and matrices.
+- *Images.* =contain= shows the whole image and =cover= fills the cell and may crop, with =x= and =y=
+  choosing the part kept. =background= puts it behind the text.
+- *Printing* to PDF gives one slide per page, without notes.
+
+** Layouts
+
+These names are used in my files. iA Presenter picks a layout by itself when none is given, so
+most slides will have no =:layout=. The new exporter needs a simple written rule for that case.
+
+| Layout            | Meaning                                                          |
+|-------------------+------------------------------------------------------------------|
+| Title-and-Columns | title across the top, the other cells in equal columns below     |
+| Columns           | every cell a column, no shared title                             |
+| Split             | exactly two cells, half each                                     |
+| Grid              | cells in a grid: four are two by two, up to nine                 |
+| Caption           | image first, text below it                                       |
+| Caption-Top       | text first, image below it                                       |
+| Image             | one image filling the slide                                      |
+| Cover             | opening slide                                                    |
+| Title             | a few words, large and centered                                  |
+| Section           | divider                                                          |
+| Default           | everything in one block                                          |
+
+The notes in the Layouts section of =sample/sample.org= say what each is for.
+
+*Proposed* rule when there is no =:layout=: title slides use Cover and headline slides use Section.
+Without =:cells yes=, use Default. With it, use Title-and-Columns if there is a title; otherwise
+Split for two cells, Columns for three, and Grid for more. An image alone uses Image.
+
+** Themes
+
+A theme is a CSS file of my own. Separate the *structure* (positions, scaling, columns), which I
+should not need to touch, from the *theme* (fonts, colors, spacing, backgrounds), built from CSS
+custom properties. Choose it with a =#+slide_theme:= line, or a =defcustom= for all lectures.
+Start with one good light theme and one dark one. Text must be readable from the back of a room.
+
+* The presenter app
+
+** Recommended order
+
+1. *A presenter window in the browser*, built into the same HTML file and opened with a key. On a
+   Mac with a projector this may be all I need, and it settles how slides and notes talk to
+   each other.
+2. *A native app for the iPad*, adapted from =slipshow-presenter=. Its external display, keyboard,
+   timer, note size, and table of contents code should carry over. What is specific to Slipshow is
+   the bridge script and the s-expression protocol. A small JSON protocol replaces both.
+
+** What it shows
+
+The notes, large and scrollable; the current slide; the next slide; the slide number and total; a
+clock and a timer. Keys: arrows, Space, and Page Up and Down (what Bluetooth remotes send), =B= or
+=.= for a blank screen, =T= for a list of slides, and note size up and down.
+
+** Proposed interface
+
+Keep it small and the same for the browser and the app:
+
+- The page offers =goTo(n)=, =next()=, =previous()=, and =blank(on)=. It reports every change as
+  ={type: "state", index, count, blank}=, including changes it makes itself. The app never guesses the
+  slide number.
+- Notes and titles are read from the page as a list of ={index, title, notes}=.
+- The slide number is in the address (=#/12=), so that reloading after a new export stays on the
+  same slide.
+
+** Facts
+
+Tested in headless Chrome 159, with a page and a second window it opened, both from =file://=:
+=postMessage= to =opener= with target ="*"= works, and so does =BroadcastChannel=. *Not tested:*
+Safari, and a full-screen window on a second display.
+
+From =slipshow-presenter=, each found the hard way there:
+
+- A =file://= page has no real origin, so =postMessage= without a target is silently dropped. The app
+  serves files under a scheme of its own (=PresentationSchemeHandler=).
+- On the iPad, SwiftUI can ignore font sizes in notes built from HTML. Checking on the Mac proves
+  nothing about the iPad.
+- The app turns the notes' HTML into SwiftUI text, so *math in notes will not display that way*.
+  Showing notes in a web view avoids that, and tables and images could then appear in notes as well.
+
+* Safety
+
+*My notes must never reach the audience or students.* They may contain private remarks.
+
+- The slide window must not show notes for even a moment while loading. Hide them with an
+  inline style or keep them out of the visible page entirely, rather than relying on the theme.
+- The HTML file contains the notes, and anyone can read a page's source. So there must be a second
+  export *without notes*, for posting to Canvas or the web, with a name that makes the difference
+  obvious. Test that no note text is anywhere in that file.
+- Printing the slides must leave out the notes.
+
+* Differences from iA Presenter
+
+These limits were iA Presenter's. Do not carry them over:
+
+- Images, tables, code, and display math were dropped from notes because iA Presenter showed them to
+  the audience. Here they can appear in notes.
+- Math touching a letter, as in =\(n\)th=, did not render there.
+- Footnotes on slides were left out. They could now sit at the foot of their slide. Ask me.
+- Subscripts were turned into math. Plain HTML =<sub>= is enough.
+- The linter's warnings about these are for iA Presenter only.
+
+* Milestones
+
+1. *Slides.* Share the core code, then export =sample/sample.org= and my Pascal lecture to one HTML
+   file with keyboard navigation, one theme, math, and every layout. Include tests.
+2. *Presenter window* in the browser, and the export without notes.
+3. *Themes.* A second theme, printing, a check for slides that overflow, and =README= instructions.
+4. *Native app*, if I still want it after using the browser version in class.
+
+** Tests
+
+#+begin_src sh
+emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
+#+end_src
+
+All 57 pass. They use only files in this repository. My Pascal lecture is a real one, in
+=~/Documents/sample-lecture/=: use it to try things out, but do not put it into the repository.
+
+Besides ERT tests, look at the slides: save every slide of the sample as an image with headless
+Chrome, and view them.
+
+* Other routes
+
+- *reveal.js* has themes, speaker notes, and PDF export already, and is the main alternative to a
+  small script of our own. In its favor: less to write, and well tested. Against: its themes and
+  scaling fight custom layouts, and there is much in it I would not use. The HTML above suits either.
+  Recommend one in your plan and say why.
+- *org-re-reveal* makes slides from headlines, not from =slide= blocks, so it does not fit my files.
+- *Exporting to Slipshow* would work with my existing app unchanged, but its talks are one
+  scrolling page advanced in steps, not separate slides themed the way I want.
+
+* Questions to ask me first
+
+1. Do I present from a Mac with a projector, an iPad with AirPlay, or both? This decides whether the
+   native app is needed, and how soon.
+2. Should this live in this repository, sharing the core directly, or in one of its own?
+3. For the native app, should =slipshow-presenter= learn a second format, or should there be a
+   separate app?
+4. A script of our own, or reveal.js?
+5. What should the first theme look like? Is there an iA Presenter theme, or a font, that I like?
+6. Do I want list items to appear one at a time? iA Presenter did not do this in my files.
+7. Is =#+begin_cell The heading= acceptable for a heading inside a column?
+8. Do I want footnotes on slides?
+
+* Out of scope
+
+Editing slides anywhere but in Org, importing presentations, moving old iA Presenter themes over, and
+changes to the handouts beyond cell titles.
