@@ -364,18 +364,17 @@ Chrome, and view them.
 - *Exporting to Slipshow* would work with my existing app unchanged, but its talks are one
   scrolling page advanced in steps, not separate slides themed the way I want.
 
-* Questions to ask me first
+* Questions with Answers
 
 1. Do I present from a Mac with a projector, an iPad with AirPlay, or both? This decides whether the
-   native app is needed, and how soon.
-2. Should this live in this repository, sharing the core directly, or in one of its own?
-3. For the native app, should =slipshow-presenter= learn a second format, or should there be a
-   separate app?
-4. A script of our own, or reveal.js?
-5. What should the first theme look like? Is there an iA Presenter theme, or a font, that I like?
-6. Do I want list items to appear one at a time? iA Presenter did not do this in my files.
-7. Is =#+begin_cell The heading= acceptable for a heading inside a column?
-8. Do I want footnotes on slides?
+   native app is needed, and how soon. ANSWER: I use both. When using the iPad, I like the ability to draw on the slide with the Apple Pencil. There is no need to save any of the pencil marks.
+2. Should this live in this repository, sharing the core directly, or in one of its own? ANSWER: Using this repository is fine. A name like =ox-talk-slides.el= would be consistent with what is already there.
+3. For the native app, should =slipshow-presenter= learn a second format, or should there be a separate app? ANSWER: I think a separate app would be best. I suspect there would have to be significant changes to slipshow-presenter to accommodate speaker notes and I'm not using Slipshow anyway.
+4. A script of our own, or reveal.js? ANSWER: I need you to give me information concerning advantages and disadvantages of each option.
+5. What should the first theme look like? Is there an iA Presenter theme, or a font, that I like? ANSWER: I like the simplicity of the Helevetica theme in iA Presenter, but I'm partial to the SF Pro font.
+6. Do I want list items to appear one at a time? iA Presenter did not do this in my files. ANSWER: Yes, this is something that I need as an option. The current version of iA Presenter cannot do this. I'd like a way to have this set for the entire list, but also just for individual elements on the slide.
+7. Is =#+begin_cell The heading= acceptable for a heading inside a column? ANSWER: Yes, that sounds perfect.
+8. Do I want footnotes on slides? ANSWER: Yes, it's not something I'd use often, but it's nice to have the possibility.
 
 * Out of scope
 
