@@ -30,5 +30,8 @@ test/verify/*.md
 *-handout.pdf
 *-handout.html
 
+# Exported slides
+*-slides.html
+
 # Exported documents
 *.iapresenter

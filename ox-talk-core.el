@@ -331,18 +331,23 @@ nil if there is no path.  The path may be written as an Org link."
 INFO is the export state."
   (let* ((title (and (plist-get info :with-title) (plist-get info :title)))
          (lines
-          (mapcan
-           (lambda (value) (and value (ox-talk-split-lines value)))
-           (list (plist-get info :subtitle)
-                 (and (plist-get info :with-author) (plist-get info :author))
-                 (plist-get info :institute)
-                 (and (plist-get info :with-date)
-                      (org-export-get-date info))))))
+          (cl-loop for (part . value) in
+                   `(("subtitle" . ,(plist-get info :subtitle))
+                     ("author" . ,(and (plist-get info :with-author)
+                                       (plist-get info :author)))
+                     ("institute" . ,(plist-get info :institute))
+                     ("date" . ,(and (plist-get info :with-date)
+                                     (org-export-get-date info))))
+                   append (mapcar (lambda (line) (cons part line))
+                                  (and value (ox-talk-split-lines value))))))
     (when title
       (list :title (apply #'append
                           (cdr (cl-mapcan (lambda (l) (list '(" ") l))
                                           (ox-talk-split-lines title))))
-            :content (append (mapcar #'ox-talk-paragraph lines)
+            :content (append (mapcar (pcase-lambda (`(,part . ,line))
+                                       (org-element-put-property
+                                        (ox-talk-paragraph line) :talk-part part))
+                                     lines)
                              (when-let* ((logo (ox-talk-logo
                                                 (plist-get info :logo))))
                                (list logo)))))))
@@ -625,6 +630,18 @@ first on line %d"
                               rows)))
       (org-element-insert-before
        (org-element-create 'table-row (list :type 'rule)) (cadr rows)))))
+
+(defun ox-talk-table-cookies (table)
+  "Return an alist of (COLUMN . ALIGNMENT) from TABLE's <l>, <c>, <r> cells."
+  (let (found)
+    (dolist (row (org-element-contents table) found)
+      (cl-loop for cell in (org-element-contents row)
+               for column from 0
+               for text = (string-trim
+                           (org-element-interpret-data
+                            (org-element-contents cell)))
+               when (string-match "\\`<\\([lcr]\\)[0-9]*>\\'" text)
+               do (push (cons column (match-string 1 text)) found)))))
 
 (defun ox-talk-math (element)
   "Return the math in ELEMENT, a fragment or environment.

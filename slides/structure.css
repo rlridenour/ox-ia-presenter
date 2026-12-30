@@ -1,0 +1,146 @@
+/* Structure of the slides: size, layouts, steps, printing.
+   Looks (fonts, colors, spacing) belong in a theme. */
+
+@page { size: 1920px 1080px; margin: 0; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+@media screen {
+  html, body { overflow: hidden; background: var(--surround, #000); }
+  #deck {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+  }
+  .slide { position: absolute; inset: 0; visibility: hidden; }
+  .slide.current { visibility: visible; }
+  .slide [data-step]:not(.shown) { visibility: hidden; }
+  body.blank #deck { visibility: hidden; }
+  body.blank .slide.current { visibility: hidden; }
+  body.blank { background: #000; }
+  body.idle { cursor: none; }
+}
+
+@media print {
+  html, body { height: auto; }
+  .slide { position: relative; break-after: page; break-inside: avoid; }
+  .slide:last-child { break-after: auto; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+.slide {
+  isolation: isolate;
+  width: 1920px; height: 1080px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  justify-content: var(--default-align, center);
+  gap: var(--gap);
+  padding: var(--margin-y) var(--margin-x);
+}
+.slide > * { flex: none; min-width: 0; margin: 0; }
+
+/* Blocks inside a slide or a cell are spaced by the gap alone. */
+.cell, .slide > .text { display: flex; flex-direction: column; gap: var(--block-gap); min-width: 0; min-height: 0; }
+.cell > *, .slide > .text > * { flex: none; margin: 0; min-width: 0; }
+
+/* Images.  A figure takes the room that is left, and the image inside is made
+   as large as fits, so that its caption stays right below it. */
+.slide figure { margin: 0; }
+.slide > figure, .cell > figure {
+  container-type: size;
+  flex: 1 1 0; min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.slide > figure .picture, .cell > figure .picture {
+  display: block; flex: none; max-width: none;
+  width: min(100cqw, (100cqh - var(--caption-room, 0px)) * var(--ratio, 1));
+  height: auto; aspect-ratio: var(--ratio, 1);
+  object-fit: contain;
+}
+figure:has(> figcaption) { --caption-room: var(--caption-height); }
+.slide > figure.cover .picture, .cell > figure.cover .picture {
+  width: 100%; height: auto; aspect-ratio: auto;
+  flex: 1 1 0; min-height: 0;
+  object-fit: cover;
+}
+figcaption { flex: none; }
+
+/* An image inside a list or a quotation cannot fill anything. */
+figure.small > .picture, .picture.inline { max-width: 100%; max-height: 400px; width: auto; height: auto; }
+.picture.inline { vertical-align: middle; }
+
+/* Behind everything else in the slide or the cell. */
+.slide > figure.background, .cell > figure.background {
+  position: absolute; inset: 0; z-index: -1;
+}
+.cell { position: relative; isolation: isolate; }
+
+/* Columns */
+.cells { display: grid; gap: var(--column-gap); min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.slide > .cells { flex: 1 1 0; }
+.slide[data-cells="1"] > .cells { grid-template-columns: minmax(0, 1fr); }
+.slide[data-cells="2"] > .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slide[data-cells="3"] > .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slide[data-cells="4"] > .cells { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slide[data-cells="5"] > .cells { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.slide[data-cells="6"] > .cells { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.slide[data-layout="title-and-columns"] { justify-content: flex-start; }
+.slide[data-layout="title-and-columns"] > .cells > .cell { justify-content: var(--column-align, flex-start); }
+
+/* An image alone in its column starts level with the text beside it. */
+.slide[data-layout="title-and-columns"] > .cells > .cell > figure:only-child { justify-content: flex-start; }
+
+/* These layouts divide the whole slide, so an image that covers its cell
+   reaches the edges.  Other cells have the margins inside. */
+.slide:is([data-layout="columns"], [data-layout="split"], [data-layout="grid"]) { padding: 0; }
+.slide:is([data-layout="columns"], [data-layout="split"], [data-layout="grid"]) > .cells { gap: 0; }
+.slide:is([data-layout="columns"], [data-layout="split"]) .cell {
+  justify-content: center; padding: var(--margin-y) calc(var(--margin-x) / 2);
+}
+.slide:is([data-layout="columns"], [data-layout="split"]) .cell:first-child { padding-left: var(--margin-x); }
+.slide:is([data-layout="columns"], [data-layout="split"]) .cell:last-child { padding-right: var(--margin-x); }
+.slide[data-layout="grid"] .cell { justify-content: center; padding: calc(var(--margin-y) / 2) calc(var(--margin-x) / 2); }
+.slide[data-layout="grid"][data-cells="4"] > .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slide[data-layout="grid"]:is([data-cells="5"], [data-cells="6"], [data-cells="7"], [data-cells="8"], [data-cells="9"]) > .cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.slide:is([data-layout="columns"], [data-layout="split"], [data-layout="grid"]) .cell.cell:has(> figure.cover:only-child) { padding: 0 !important; }
+
+/* The outer margins of a grid match those of other slides. */
+.slide[data-layout="grid"][data-cells="4"] .cell:nth-child(2n+1),
+.slide[data-layout="grid"]:not([data-cells="4"]) .cell:nth-child(3n+1) { padding-left: var(--margin-x); }
+.slide[data-layout="grid"][data-cells="4"] .cell:nth-child(2n),
+.slide[data-layout="grid"]:not([data-cells="4"]) .cell:nth-child(3n) { padding-right: var(--margin-x); }
+/* Columns of text alone are centered together, with their tops level. */
+.slide:is([data-layout="columns"], [data-layout="split"]) > .cells:not(:has(figure)) {
+  grid-auto-rows: auto; align-content: center;
+}
+.slide:is([data-layout="columns"], [data-layout="split"]) > .cells:not(:has(figure)) > .cell { justify-content: flex-start; }
+
+/* Image and text, one above the other.  The image takes what is left. */
+.slide:is([data-layout="caption"], [data-layout="caption-top"]) > .cells {
+  display: flex; flex-direction: column; gap: var(--gap);
+}
+.slide:is([data-layout="caption"], [data-layout="caption-top"]) .cell { flex: none; }
+.slide:is([data-layout="caption"], [data-layout="caption-top"]) .cell:has(> figure) { flex: 1 1 0; }
+
+/* One image over the whole slide. */
+.slide[data-layout="image"] { padding: 0; }
+.slide[data-layout="image"] > :is(.cells, figure) { position: absolute; inset: 0; }
+.slide[data-layout="image"] .cell { padding: 0; }
+.slide[data-layout="image"] > :is(h1, h2) { position: absolute; z-index: 1; left: 0; bottom: 0; max-width: 100%; }
+
+/* The title slide, with a logo on its right. */
+.slide:has(> .logo) { flex-direction: row; align-items: center; gap: var(--column-gap); }
+.slide:has(> .logo) > .text { flex: 1 1 0; }
+.slide > .logo { flex: 0 0 34%; height: 60%; display: flex; }
+.slide > .logo > figure { container-type: size; flex: 1; display: flex; align-items: center; justify-content: center; }
+.slide > .logo .picture { width: min(100cqw, 100cqh * var(--ratio, 1)); height: auto; }
+.slide > .logo figure.cover .picture { width: 100%; height: 100%; object-fit: cover; }
+
+.footnotes { position: absolute; left: var(--margin-x); right: var(--margin-x); bottom: calc(var(--margin-y) / 3); }
+.footnotes p { margin: 0; }
+
+.math.display { display: block; }

@@ -1,0 +1,109 @@
+/* Light: plain and left-aligned, in the system font, which on a Mac or an
+   iPad is SF Pro.  Sizes are in pixels of a slide 1920 wide and 1080 high. */
+
+:root {
+  /* Fonts */
+  --body-font: -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --title-font: var(--body-font);
+  --code-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --body-size: 54px;
+  --title-size: 84px;
+  --cover-size: 132px;
+  --section-size: 116px;
+  --subsection-size: 96px;
+  --cell-title-size: 62px;
+  --caption-size: 34px;
+  --footnote-size: 28px;
+
+  /* Colors */
+  --background: #fff;
+  --text: #111;
+  --title: #000;
+  --muted: #666;
+  --accent: #0a5bd3;
+  --rule: #ccc;
+  --code-background: #f3f3f5;
+  --surround: #fff;             /* beside the slide, if the screen is not 16:9 */
+
+  /* Spacing */
+  --margin-x: 130px;
+  --margin-y: 100px;
+  --gap: 52px;                  /* between the title and what follows */
+  --block-gap: 30px;            /* between blocks in a column */
+  --column-gap: 80px;
+  --item-gap: 0.38em;
+  --caption-height: 64px;       /* room kept for a caption under an image */
+
+  /* Where text sits from top to bottom: flex-start or center */
+  --default-align: center;
+  --column-align: flex-start;
+}
+
+.slide {
+  background: var(--background); color: var(--text);
+  font-family: var(--body-font); font-size: var(--body-size);
+  line-height: 1.3; font-weight: 400;
+  text-wrap: pretty;
+}
+
+h1, h2, h3 {
+  font-family: var(--title-font); color: var(--title);
+  font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance;
+}
+h1 { font-size: var(--cover-size); }
+h2 { font-size: var(--title-size); }
+h3 { font-size: var(--cell-title-size); }
+[data-kind="section"] h1 { font-size: var(--section-size); }
+[data-kind="subsection"] h2 { font-size: var(--subsection-size); }
+[data-layout="cover"] h2 { font-size: var(--cover-size); }
+[data-layout="section"] h2 { font-size: var(--section-size); }
+
+/* The title slide */
+[data-kind="title"] p { color: var(--muted); font-size: 46px; }
+[data-kind="title"] p.subtitle { color: var(--text); font-size: 64px; margin-bottom: 40px; }
+[data-kind="title"] .text { gap: 14px; }
+[data-kind="title"] h1 { margin-bottom: 22px; }
+
+[data-layout="title"] { text-align: center; align-items: center; }
+[data-layout="title"] h2 { font-size: var(--cover-size); }
+
+/* Lists */
+ul, ol { padding-left: 1.05em; }
+ol { padding-left: 1.4em; }
+li + li, li > ul, li > ol { margin-top: var(--item-gap); }
+li > ul, li > ol { margin-bottom: 0; font-size: 0.88em; }
+li::marker { color: var(--muted); }
+ul.checkboxes { list-style: none; padding-left: 0; }
+.checkbox { display: inline-block; width: 1.4em; color: var(--muted); }
+dt { font-weight: 700; }
+dd { margin: 0; }
+dl > div + div { margin-top: var(--item-gap); }
+
+/* Text */
+a { color: var(--accent); text-decoration-thickness: 0.05em; text-underline-offset: 0.15em; }
+blockquote { padding-left: 0.8em; border-left: 8px solid var(--rule); }
+blockquote p { margin: 0; }
+blockquote p + p { margin-top: 0.5em; }
+code { font-family: var(--code-font); font-size: 0.86em; }
+pre { font-family: var(--code-font); font-size: 40px; line-height: 1.45; background: var(--code-background);
+  padding: 0.8em 1em; border-radius: 12px; }
+pre code { font-size: inherit; }
+sub, sup { font-size: 0.65em; line-height: 0; }
+figcaption { font-size: var(--caption-size); color: var(--muted); padding-top: 14px; text-align: center; line-height: 1.3; }
+.footnotes { font-size: var(--footnote-size); color: var(--muted); }
+.math.display { text-align: center; }
+.katex { font-size: 1.08em; }
+
+/* Tables */
+table { border-collapse: collapse; }
+th, td { padding: 0.3em 0.9em 0.3em 0; text-align: left; }
+th { font-weight: 700; border-bottom: 4px solid var(--text); }
+tbody tr + tr td { border-top: 2px solid var(--rule); }
+
+/* Smaller text where there is less room */
+[data-layout="columns"], [data-layout="grid"],
+[data-layout="title-and-columns"]:not([data-cells="1"], [data-cells="2"]) { --body-size: 46px; --cell-title-size: 52px; }
+
+/* The title over a full-slide image */
+[data-layout="image"] > h2 { background: var(--background); padding: 28px 48px 32px; font-size: 64px; }
+[data-layout="image"] figcaption { padding: 14px 40px 18px; }

@@ -460,18 +460,6 @@ Unlike `org-remove-indentation', keep tabs, which show text on a slide."
             (string-trim (replace-regexp-in-string "[ \t]*\n[ \t]*" " " value))
             "$$")))
 
-(defun ox-ia-presenter--table-cookies (table)
-  "Return an alist of (COLUMN . ALIGNMENT) from TABLE's <l>, <c>, <r> cells."
-  (let (found)
-    (dolist (row (org-element-contents table) found)
-      (cl-loop for cell in (org-element-contents row)
-               for column from 0
-               for text = (string-trim
-                           (org-element-interpret-data
-                            (org-element-contents cell)))
-               when (string-match "\\`<\\([lcr]\\)[0-9]*>\\'" text)
-               do (push (cons column (match-string 1 text)) found)))))
-
 (defun ox-ia-presenter--table (table _contents info)
   "Convert TABLE to a pipe table.  INFO is the export state.
 The first row is the header, with or without a rule below it, because
@@ -482,7 +470,7 @@ iA Presenter's tables always have one."
        (concat "```\n" (string-trim-right (org-element-property :value table))
                "\n```"))
     (let* ((skip (if (org-export-table-has-special-column-p table) 1 0))
-           (cookies (ox-ia-presenter--table-cookies table))
+           (cookies (ox-talk-table-cookies table))
            (rows
             (cl-loop
              for row in (org-element-contents table)

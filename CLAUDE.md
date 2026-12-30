@@ -1,16 +1,27 @@
 # ox-ia-presenter
 
-Exports an Org lecture to iA Presenter Markdown. `ox-ia-presenter-handoff.org` is the
-full specification; this file records decisions made since.
+Exports an Org lecture to iA Presenter, to handouts, and to HTML slides. The specifications are
+`ox-ia-presenter-handoff.org` and `html-slides-handoff.org`; this file records decisions made since.
 
 ## Test
 
 ```sh
 emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
 emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . -l test/ox-talk-slides-test.el -f ert-run-tests-batch-and-exit
 emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -L ../ox-rlr-typst -f batch-byte-compile *.el; rm -f *.elc
 emacs -Q --batch -L . -l ox-ia-presenter sample/sample.org -f ox-ia-presenter-export-to-file
+emacs -Q --batch -L . -l ox-talk-slides sample/sample.org -f ox-talk-slides-export-to-html
 ```
+
+After changing anything in `slides/`, pack it again (a test fails if you forget):
+
+```sh
+emacs -Q --batch -l slides/build.el -f ox-talk-slides-build
+```
+
+Tests cannot see the slides. After changing CSS, save every slide as an image with headless Chrome and
+look at them; `talk.goTo(n, Infinity)` in the page shows slide n with all its steps.
 
 `test/verify/verify.org` is the deck for checking iA Presenter's behavior by eye. Export it the
 same way as the sample. Its raw export blocks bypass the exporter's protections on purpose.
@@ -36,7 +47,28 @@ Tabs in the fixtures are significant.
   (its own repository). HTML is derived from Org's. `ox-talk-handout--prepare`
   removes notes before conversion, for both.
 
+- `ox-talk-slides.el`: the HTML slides, derived from Org's `html`. `slides/` holds the style sheets,
+  script, and KaTeX as ordinary files; `slides/build.el` packs them into `ox-talk-slides-assets.el`.
+  `structure.css` has positions and scaling; `light.css` is the theme.
+
 ## Decisions
+
+HTML slides (milestones are in `html-slides-handoff.org`; 1 is done):
+- Our own script, not reveal.js. The page offers `window.talk` and sends `talk:state` events with
+  `{type, index, count, step, steps, blank}`. Slides count from 0 there and from 1 in the address.
+- `NAME-slides.html` never has notes; they are taken out of the tree before conversion. Milestone 2 adds
+  `NAME-presenter.html`, with notes in `<template class="notes">`, which browsers never display.
+- Steps: `:steps yes` on the slide line, `#+attr_slides: :steps yes` above a list, `:step yes` above
+  anything. The nearest list with `:steps` wins. Each sub-item is its own step. Going back shows all steps.
+- SF Pro is not embedded (Apple's license); the theme asks for the system font. KaTeX's fonts are embedded.
+- Images are stored once, in JSON at the end, and set by the script, which also passes their shape to the
+  CSS so that they fill the space with the caption right below.
+- Default image size is `contain`; for a background and for `:layout Image` it is `cover`.
+- The title is a cell in Columns, Split, Grid, and the Caption layouts, as in iA Presenter.
+- KaTeX uses class names such as `text` inside formulas. Always write `.slide > .text`, never `.text`.
+- Footnotes are numbered from 1 on each slide.
+- iPad app (milestone 4): separate from slipshow-presenter, with Pencil drawing that is not saved.
+- Not seen working: Safari, a projector, a remote, AirPlay.
 
 Handouts:
 - Slides are boxed by default; `#+handout_slides:` and `:handout` give boxed, plain, or no.
@@ -65,15 +97,15 @@ Presentations:
 - Lists, tables, and images outside slide blocks are handout text.
 - Every level 1 and 2 headline makes a slide unless it is itself tagged `:noslide:`.
 - Title slide: title, subtitle, author, institute, date. `\\` in a keyword starts a new line.
-- Footnotes are deferred: left out, with a warning.
+- Footnotes are left out, with a warning. HTML slides do show them.
 - Citations use our own small `ia-presenter` processor, giving (Pascal 1670, 233). Org's
   `basic` writes full names, and `csl` writes HTML here. It calls private `org-cite-basic--`
   functions, so check it after major Org upgrades.
 - `#+logo:` puts an image in a second cell of the title slide, relying on iA Presenter's automatic
   side-by-side layout. We add no `Layout:` line, since at the top of the file it might be read as
   metadata.
-- Columns: `:layout Title-and-Columns :cells yes`, with `#+begin_cell` to group a column. `cell`
-  has no code of its own; any unknown special block just keeps its contents together.
+- Columns: `:layout Title-and-Columns :cells yes`, with `#+begin_cell The heading` to group a
+  column. The heading is optional.
 - An image's caption is a level 4 heading below it.
 - A table's first row is always its header.
 - Underlining becomes italics; iA Presenter has none.

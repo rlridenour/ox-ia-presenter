@@ -5,7 +5,7 @@ Export an Org lecture to [[https://ia.net/presenter][iA Presenter]].
 
 One Org file holds three kinds of text: slides for the audience, notes for you, and prose for
 a printed handout. This package exports the slides, notes, and headlines, and leaves the
-handout text out.
+handout text out. It also makes [[*HTML slides][HTML slides]] and [[*Handouts][handouts]] from the same file.
 
 * Example
 
@@ -192,6 +192,57 @@ is passed on untouched, so start a line with a real tab to show it on the slide.
 unclosed blocks, missing images, content that notes will lose, and unknown options. Exporting
 runs it for you.
 
+* HTML slides
+
+=ox-talk-slides.el= makes one HTML file from the same lecture, so you can present without iA Presenter.
+Everything is inside the file, so it works offline. Press =C-c C-e s s= to export, or =C-c C-e s o= to open
+it too. The result is =NAME-slides.html=. *It has no speaker notes*, so it is safe to post.
+
+| Key                                       | Action                               |
+|-------------------------------------------+--------------------------------------|
+| Right, Down, Space, Page Down, Return     | next step or slide                   |
+| Left, Up, Shift-Space, Page Up, Backspace | previous step or slide               |
+| =B= or =.=                                | blank screen; any move brings it back |
+| =F=                                       | full screen                          |
+| Home, End                                 | first or last slide                  |
+
+On a tablet, tap to go on, or swipe. The slide's number is in the address, so reloading after a new export
+stays on the same slide. To make a PDF, print from Chrome; each slide is a page, with all its steps.
+
+To install it, copy =ox-talk-core.el=, =ox-talk-slides.el=, and =ox-talk-slides-assets.el= to =user-lisp=, and add:
+
+#+begin_src emacs-lisp
+(use-package ox-talk-slides
+  :ensure nil
+  :after ox)
+#+end_src
+
+** One thing at a time
+
+Nothing appears step by step unless you ask. To step every list on a slide, one item for each key press:
+
+#+begin_src org
+,#+begin_slide Three reasons :steps yes
+- First
+- Second
+,#+end_slide
+#+end_src
+
+To step only one list, put =#+attr_slides: :steps yes= above it. Use =:steps no= to leave a list out on a slide
+that has =:steps yes=. To show a paragraph, image, table, cell, or whole list as one piece, put
+=#+attr_slides: :step yes= above it. iA Presenter and handouts show everything at once.
+
+** Layouts
+
+=:layout= works as described above. Without it, a slide with =:cells yes= and a title gets
+Title-and-Columns. With no title, two cells get Split, three get Columns, and more get a Grid. An image
+alone gets Image, and other slides get Default.
+
+** Differences from iA Presenter
+
+- Footnotes appear at the foot of their slide.
+- Raw iA Presenter Markdown is left out, with a warning. Use =#+begin_export html= instead.
+
 * Handouts
 
 =ox-talk-handout.el= makes a handout from the same file, as a PDF, a web page, or a Canvas page: headlines, the text outside
@@ -256,7 +307,8 @@ printed by mistake.
 * Settings
 
 See =M-x customize-group RET ox-ia-presenter=. You can change the heading levels, the theme of new
-documents (=ox-ia-presenter-template=, Helvetica by default), and the citation processor.
+documents (=ox-ia-presenter-template=, Helvetica by default), and the citation processor. Settings
+shared by every exporter, such as the default logo, are in the =ox-talk= group.
 
 * Development
 
@@ -266,4 +318,5 @@ iA Presenter, so that other exporters can use it. Run the tests with:
 #+begin_src sh
 emacs -Q --batch -L . -l test/ox-ia-presenter-test.el -f ert-run-tests-batch-and-exit
 emacs -Q --batch -L . -L ../ox-rlr-typst -l test/ox-talk-handout-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . -l test/ox-talk-slides-test.el -f ert-run-tests-batch-and-exit
 #+end_src
