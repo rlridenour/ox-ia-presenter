@@ -200,20 +200,6 @@ SOURCE says where it came from, for the error message."
     ((or "no" "none" "nil") "no")
     (_ (user-error "%s should be boxed, plain, or no; not %s" source value))))
 
-(defun ox-talk-handout--text (data)
-  "Return DATA, a list of Org objects, as a plain string."
-  (string-trim (substring-no-properties (org-element-interpret-data data))))
-
-(defun ox-talk-handout--add-header-rule (table)
-  "Mark the first row of TABLE as its header, as on the slide."
-  (let ((rows (org-element-contents table)))
-    (when (and (eq (org-element-property :type table) 'org)
-               (cdr rows)
-               (not (seq-some (lambda (r) (eq (org-element-property :type r) 'rule))
-                              rows)))
-      (org-element-insert-before
-       (org-element-create 'table-row (list :type 'rule)) (cadr rows)))))
-
 (defun ox-talk-handout--yes-p (value source)
   "Non-nil if VALUE means yes; nil if it means no.
 SOURCE says where it came from, for the error message."
@@ -289,8 +275,8 @@ INFO is the export state."
                           (car parsed) (org-element-restriction 'headline) slide)))
              (headline (org-element-lineage slide 'headline)))
         (when (and title headline
-                   (string= (ox-talk-handout--text title)
-                            (ox-talk-handout--text
+                   (string= (ox-talk-text title)
+                            (ox-talk-text
                              (org-element-property :title headline))))
           (setq title nil))
         (if (or (string= style "no")
@@ -303,7 +289,7 @@ INFO is the export state."
            (and (member (cdr (assoc "cells" (cdr parsed))) '("yes" "t" "true"))
                 (cdr (org-element-contents slide))
                 t))
-          (org-element-map slide 'table #'ox-talk-handout--add-header-rule)))))
+          (org-element-map slide 'table #'ox-talk-add-header-rule)))))
   tree)
 
 (defun ox-talk-handout--output-name (extension subtreep)
@@ -535,7 +521,7 @@ that comes right before a word."
   (mapcar (lambda (line)
             (org-element-parse-secondary-string
              line (org-element-restriction 'keyword)))
-          (split-string (ox-talk-handout--text data)
+          (split-string (ox-talk-text data)
                         "\\\\\\\\" t "[ \t\n]+")))
 
 (defun ox-talk-handout--front-matter (info)
@@ -567,7 +553,7 @@ LINES is as in `ox-talk-handout--lines'."
      (and author
           (format "#set document(author: %s)\n"
                   (ox-talk-handout--typst-string
-                   (mapconcat #'ox-talk-handout--text author ", "))))
+                   (mapconcat #'ox-talk-text author ", "))))
      (and front
           (format "#handout-title(\n%s)\n\n"
                   (mapconcat (lambda (item)
@@ -592,7 +578,7 @@ Images may be anywhere, so the whole disk is Typst's project folder."
 ;;; HTML
 
 (org-cite-register-processor 'talk-handout-html
-  :export-citation #'ox-ia-presenter--cite-citation
+  :export-citation #'ox-talk-cite-citation
   :export-bibliography #'org-cite-basic-export-bibliography
   :cite-styles '((("text" "t")) (("author" "a")) (("noauthor" "na"))
                  (("nocite" "n")) (("nil"))))
@@ -630,28 +616,6 @@ Images may be anywhere, so the whole disk is Typst's project folder."
   "Return the inline style of PART; see `ox-talk-handout-html-styles'."
   (or (cdr (assq part ox-talk-handout-html-styles)) ""))
 
-(defun ox-talk-handout--math (element)
-  "Return the math in ELEMENT, a fragment or environment.
-The value is a cons (DISPLAY-P . LATEX), without delimiters."
-  (let ((value (string-trim (org-element-property :value element)))
-        (case-fold-search nil))
-    (cond
-     ((eq (org-element-type element) 'latex-environment)
-      (pcase-dolist (`(,from . ,to) '(("align" . "aligned") ("gather" . "gathered")))
-        (setq value (replace-regexp-in-string
-                     (format "\\\\\\(begin\\|end\\){%s\\*?}" from)
-                     (format "\\\\\\1{%s}" to) value)))
-      (cons t (string-trim
-               (replace-regexp-in-string
-                "\\\\\\(?:begin\\|end\\){\\(?:equation\\|displaymath\\)\\*?}"
-                "" value))))
-     ((string-match-p "\\`\\(?:\\\\\\[\\|\\$\\$\\)" value)
-      (cons t (string-trim (substring value 2 -2))))
-     ((string-prefix-p "\\(" value)
-      (cons nil (string-trim (substring value 2 -2))))
-     ((string-prefix-p "$" value) (cons nil (substring value 1 -1)))
-     (t (cons nil value)))))
-
 (defun ox-talk-handout--html-attribute (text)
   "Return TEXT escaped for use in an HTML attribute."
   (replace-regexp-in-string
@@ -661,7 +625,7 @@ The value is a cons (DISPLAY-P . LATEX), without delimiters."
   "Convert the math in ELEMENT; INFO is the export state.
 A web page shows it with MathJax.  Canvas removes scripts, so there it is
 written as Canvas's own equation editor does."
-  (pcase-let ((`(,display . ,latex) (ox-talk-handout--math element)))
+  (pcase-let ((`(,display . ,latex) (ox-talk-math element)))
     (if (not (plist-get info :handout-canvas))
         (format (if display "\\[%s\\]" "\\(%s\\)") (org-html-encode-plain-text latex))
       (let* ((latex (replace-regexp-in-string "[ \t\n]+" " " latex))
@@ -684,7 +648,7 @@ Canvas cannot show an image on this computer, so its place is marked."
     (let* ((path (org-element-property :path link))
            (local (string= (org-element-property :type link) "file"))
            (parent (org-element-lineage link 'paragraph))
-           (caption (ox-talk-handout--text (org-export-get-caption parent)))
+           (caption (ox-talk-text (org-export-get-caption parent)))
            (attributes (org-export-read-attribute :attr_html parent))
            (width (plist-get (org-export-read-attribute :attr_typst parent) :width))
            (style (ox-talk-handout--css 'image)))
@@ -757,23 +721,11 @@ Canvas cannot show an image on this computer, so its place is marked."
                  cells ""))
       (or (car cells) ""))))
 
-(defun ox-talk-handout--curl-quotes (title)
-  "Return TITLE, a list of objects, with curly quotation marks.
-Org does this only for text in the document itself."
-  (mapcar (lambda (object)
-            (if (not (stringp object)) object
-              (setq object (replace-regexp-in-string
-                            "\\(\\`\\|[[:space:]([]\\)\"" "\\1“" object))
-              (setq object (replace-regexp-in-string
-                            "\\(\\`\\|[[:space:]([]\\)'" "\\1‘" object))
-              (string-replace "'" "’" (string-replace "\"" "”" object))))
-          title))
-
 (defun ox-talk-handout--html-special-block (block contents info)
   "Convert BLOCK with CONTENTS; INFO is the export state."
   (let ((style (org-element-property :talk-style block))
         (title (org-string-nw-p
-                (org-export-data (ox-talk-handout--curl-quotes
+                (org-export-data (ox-talk-curl-quotes
                                   (org-element-property :talk-title block))
                                  info)))
         (body (string-trim
@@ -806,7 +758,7 @@ Org does this only for text in the document itself."
      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
      (format "<title>%s</title>\n"
              (org-html-encode-plain-text
-              (mapconcat #'ox-talk-handout--text title " ")))
+              (mapconcat #'ox-talk-text title " ")))
      "<style>\n" ox-talk-handout-html-css "</style>\n"
      (org-html--build-mathjax-config info)
      "</head>\n<body>\n"
