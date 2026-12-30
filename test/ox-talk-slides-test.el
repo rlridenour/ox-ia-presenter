@@ -12,13 +12,15 @@
 (defconst ox-talk-slides-test-dir
   (file-name-directory (or load-file-name buffer-file-name)))
 
-(defun ox-talk-slides-test-export (org &optional whole)
-  "Return the string ORG as slides; only the body, unless WHOLE."
+(defun ox-talk-slides-test-export (org &optional whole notes)
+  "Return the string ORG as slides; only the body, unless WHOLE.
+Include the speaker notes if NOTES is non-nil."
   (with-temp-buffer
     (setq default-directory (expand-file-name "../sample/" ox-talk-slides-test-dir))
     (insert org)
     (let ((org-inhibit-startup t)) (org-mode))
-    (org-export-as 'talk-slides nil nil (not whole))))
+    (org-export-as 'talk-slides nil nil (not whole)
+                   (and notes '(:talk-notes t)))))
 
 (defun ox-talk-slides-test-slide (body &optional line)
   "Export a slide block containing BODY, with LINE after \"#+begin_slide\"."
@@ -116,6 +118,76 @@ SECRET $x$ [[file:fig/nietzsche.jpg]]
 (ert-deftest ox-talk-slides-broken-blocks-stop ()
   (should-error (ox-talk-slides-test-export "#+begin_slide\n* H\n#+end_slide\n")
                 :type 'user-error))
+
+;;; Notes
+
+(defconst ox-talk-slides-test-notes "\
+#+title: T
+#+begin_slide S :steps yes
+- shown[fn:1]
+#+begin_note
+- SECRET one[fn:: SECRET inline] \\(x\\)
+- SECRET two[fn:2]
+
+| SECRET |
+
+[[file:fig/nietzsche.jpg]]
+#+begin_export html
+</template></TEMPLATE><p>SECRET</p>
+#+end_export
+#+end_note
+#+end_slide
+
+[fn:1] Public.
+
+[fn:2] SECRET definition.
+")
+
+(ert-deftest ox-talk-slides-notes-are-only-in-templates ()
+  (let* ((html (ox-talk-slides-test-export ox-talk-slides-test-notes t t))
+         (start (string-search "<template class=\"notes\">" html))
+         (end (string-search "</template>" html))
+         (notes (substring html start end))
+         (rest (concat (substring html 0 start) (substring html end))))
+    (should (= 6 (1- (length (split-string notes "SECRET")))))
+    (should-not (string-search "SECRET" rest))
+    ;; The slide has its own footnote only, and the note's items are no steps.
+    (should (string-search "<p><sup>1</sup> Public.</p>" rest))
+    (should-not (string-search "Public." notes))
+    (should-not (string-search "data-step" notes))
+    (should (string-search "class=\"math\"" notes))
+    (should (string-search "data-image=" notes))
+    (should (string-prefix-p "<!DOCTYPE html>\n<!-- PRIVATE" html))
+    (should (string-search "(with notes)</title>" html))))
+
+(ert-deftest ox-talk-slides-without-notes ()
+  (let ((html (ox-talk-slides-test-export ox-talk-slides-test-notes t)))
+    (dolist (text '("SECRET" "class=\"notes\"" "id=\"presenter\"" "PRIVATE" "data-build="
+                    "#presenter" "data:image"))
+      (should-not (string-search text html)))))
+
+(ert-deftest ox-talk-slides-file-names ()
+  (let* ((directory (make-temp-file "slides" t))
+         (org (expand-file-name "a.org" directory)))
+    (unwind-protect
+        (progn
+          (write-region ox-talk-slides-test-notes nil org nil 'silent)
+          (with-current-buffer (find-file-noselect org)
+            (cl-flet ((secret-p (file)
+                        (with-temp-buffer
+                          (insert-file-contents (expand-file-name file directory))
+                          (and (search-forward "SECRET" nil t) t))))
+              (should (equal (file-name-nondirectory (ox-talk-slides-export-to-html))
+                             "a-slides.html"))
+              (should-not (secret-p "a-slides.html"))
+              (should (equal (file-name-nondirectory (ox-talk-slides-export-with-notes))
+                             "a-presenter.html"))
+              (should (secret-p "a-presenter.html"))
+              (should-not (secret-p "a-slides.html"))
+              (let ((ox-talk-slides-suffix "-presenter"))
+                (should-error (ox-talk-slides-export-with-notes) :type 'user-error)))
+            (kill-buffer)))
+      (delete-directory directory t))))
 
 ;;; Layouts
 

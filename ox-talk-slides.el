@@ -8,8 +8,13 @@
 
 ;; Makes one HTML file from the slides of an Org lecture.  Everything it needs
 ;; is inside it: images, style, script, and, if there is math, KaTeX.  See
-;; `ox-talk-core' for how a lecture is sorted.  Handout text and speaker notes
-;; are removed before anything is converted.
+;; `ox-talk-core' for how a lecture is sorted.  Handout text is removed before
+;; anything is converted.
+;;
+;; There are two files.  NAME-slides.html has no speaker notes: they are removed
+;; before conversion too, so it is safe to post.  NAME-presenter.html has them,
+;; and is for presenting: "S" opens a second window with the notes.  They are
+;; in `template' elements, which a browser never displays.
 ;;
 ;; The style sheets and the script are ordinary files in slides/, packed into
 ;; `ox-talk-slides-assets' by slides/build.el.
@@ -39,6 +44,10 @@
   "Text added to the Org file's name to make the name of the slides."
   :type 'string)
 
+(defcustom ox-talk-slides-presenter-suffix "-presenter"
+  "Text added to the Org file's name for the file with speaker notes."
+  :type 'string)
+
 (defcustom ox-talk-slides-image-size 2400
   "Longest side, in pixels, of an image in the slides.
 Larger ones are scaled down, if `sips' or ImageMagick is installed."
@@ -65,12 +74,16 @@ citation would be filled in there and not in the copy."
            (org-element-set-contents (org-element-copy datum))
            (mapcar #'ox-talk-slides--copy (org-element-contents datum)))))
 
-(defun ox-talk-slides--footnotes (slide definitions)
-  "Number the footnotes of SLIDE, and return their texts as a container.
-SLIDE is a \"talk-slide\" block.  DEFINITIONS is an alist of (LABEL .
+(defun ox-talk-slides--part (slide type)
+  "Return the child of SLIDE that is a special block of TYPE, or nil."
+  (seq-find (lambda (e) (ox-talk-block-p e type)) (org-element-contents slide)))
+
+(defun ox-talk-slides--footnotes (parts definitions)
+  "Number the footnotes in PARTS, and return their texts as a container.
+PARTS is a list of blocks.  DEFINITIONS is an alist of (LABEL .
 ELEMENTS).  Return nil if there are none."
   (let ((count 0) seen notes)
-    (org-element-map slide 'footnote-reference
+    (org-element-map parts 'footnote-reference
       (lambda (reference)
         (let* ((label (org-element-property :label reference))
                (number (cdr (assoc label seen)))
@@ -91,7 +104,8 @@ ELEMENTS).  Return nil if there are none."
              (nreverse notes)))))
 
 (defun ox-talk-slides--prepare (tree backend info)
-  "Replace TREE with one that holds only slides, without their notes.
+  "Replace TREE with one that holds only slides.
+Their notes are removed, unless INFO has the property :talk-notes.
 BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
   (plist-put info :talk-images (list 'images))
   (org-export-insert-image-links tree info org-html-inline-image-rules)
@@ -110,9 +124,17 @@ BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
          (definitions (append definitions inline))
          (tree (ox-talk-build-tree tree backend info)))
     (dolist (slide (org-element-contents tree))
-      (org-element-extract (nth 2 (org-element-contents slide)))
-      (when-let* ((notes (ox-talk-slides--footnotes slide definitions)))
-        (org-element-adopt slide notes))
+      (let ((notes (ox-talk-slides--part slide "talk-notes")))
+        (if (and (plist-get info :talk-notes) (org-element-contents notes))
+            ;; Numbered apart, or a footnote to a note would be on the slide.
+            (when-let* ((footnotes (ox-talk-slides--footnotes (list notes) definitions)))
+              (org-element-adopt notes footnotes))
+          (org-element-extract notes)))
+      (when-let* ((footnotes (ox-talk-slides--footnotes
+                              (list (ox-talk-slides--part slide "talk-title")
+                                    (ox-talk-slides--part slide "talk-content"))
+                              definitions)))
+        (org-element-adopt slide footnotes))
       (org-element-map slide 'table #'ox-talk-add-header-rule))
     tree))
 
@@ -130,10 +152,14 @@ BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
     (:filter-parse-tree . ox-talk-slides--prepare))
   :menu-entry
   '(?s "Export slides"
-       ((?s "To HTML file"
+       ((?s "Without notes, to HTML file"
             (lambda (a s v _b) (ox-talk-slides-export-to-html a s v)))
-        (?o "To HTML file and open"
-            (lambda (a s v _b) (ox-talk-slides-export-and-open a s v)))))
+        (?o "Without notes, and open"
+            (lambda (a s v _b) (ox-talk-slides-export-and-open a s v)))
+        (?n "With notes, to HTML file"
+            (lambda (a s v _b) (ox-talk-slides-export-with-notes a s v)))
+        (?p "Present: with notes, and open"
+            (lambda (a s v _b) (ox-talk-slides-present a s v)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
     (:institute "INSTITUTE" nil nil parse)
@@ -207,7 +233,7 @@ The nearest list around it with \":steps\" decides, or else the slide."
   (let ((value
          (org-element-lineage-map item
              (lambda (e)
-               (or (plist-get (org-export-read-attribute :attr_slides e) :steps)
+               (or (and (ox-talk-block-p e "talk-notes") "no") (plist-get (org-export-read-attribute :attr_slides e) :steps)
                    (when-let* ((slide (org-element-property :talk-slide e)))
                      (ox-talk-option slide "steps"))))
            '(plain-list special-block) nil t)))
@@ -590,6 +616,12 @@ The slides must work without the internet."
     ("talk-footnote" (format "<p><sup>%d</sup> %s</p>\n"
                              (org-element-property :talk-number block)
                              (string-trim (or contents ""))))
+    ("talk-notes"
+     ;; Raw HTML in a note must not be able to end the template early.
+     (format "<template class=\"notes\">\n%s\n</template>"
+             (let ((case-fold-search t))
+               (replace-regexp-in-string "</\\(template\\)" "&lt;/\\1"
+                                         (string-trim (or contents ""))))))
     ("talk-logo" (if (org-string-nw-p contents)
                      (format "<div class=\"logo\">%s</div>" (string-trim contents)) ""))
     ((pred (lambda (_) (ox-talk-block-p block "cell")))
@@ -630,7 +662,10 @@ nothing else.  A layout named in the file is used if it exists."
   "Convert the \"talk-slide\" BLOCK; INFO is the export state."
   (pcase-let*
       ((slide (org-element-property :talk-slide block))
-       (`(,title ,content ,footnotes) (org-element-contents block))
+       (title (ox-talk-slides--part block "talk-title"))
+       (content (ox-talk-slides--part block "talk-content"))
+       (after (delq nil (list (ox-talk-slides--part block "talk-footnotes")
+                              (ox-talk-slides--part block "talk-notes"))))
        (kind (plist-get slide :kind))
        (title (ox-talk-slides--title
                (org-element-contents (car (org-element-contents title))) info))
@@ -687,7 +722,7 @@ nothing else.  A layout named in the file is used if it exists."
              (delq nil
                    (append (ox-talk-slides--strings backgrounds info)
                            (list (org-string-nw-p body))
-                           (ox-talk-slides--strings (list footnotes) info)))
+                           (ox-talk-slides--strings after info)))
              "\n"))))
 
 (defun ox-talk-slides--inner-template (contents _info)
@@ -697,19 +732,27 @@ nothing else.  A layout named in the file is used if it exists."
 (defun ox-talk-slides--template (contents info)
   "Return the whole page around CONTENTS; INFO is the export state."
   (let ((math (string-search "class=\"math" contents))
-        (images (cdr (plist-get info :talk-images))))
+        (images (cdr (plist-get info :talk-images)))
+        (notes (plist-get info :talk-notes)))
     (concat
      "<!DOCTYPE html>\n"
+     (and notes "<!-- PRIVATE: this file contains speaker notes. Do not post it. -->\n")
      (format "<html lang=\"%s\">\n<head>\n" (or (plist-get info :language) "en"))
      "<meta charset=\"utf-8\">\n"
      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-     (format "<title>%s</title>\n"
+     (format "<title>%s%s</title>\n"
              (org-html-encode-plain-text
-              (ox-talk-text (or (plist-get info :title) "Slides"))))
+              (ox-talk-text (or (plist-get info :title) "Slides")))
+             (if notes " (with notes)" ""))
      "<style>\n" ox-talk-slides-structure-css "</style>\n"
      (and math (concat "<style>" ox-talk-slides-katex-css "</style>\n"))
      "<style id=\"theme\">\n" ox-talk-slides-light-css "</style>\n"
-     "</head>\n<body>\n<main id=\"deck\">\n"
+     (and notes (concat "<style>\n" ox-talk-slides-presenter-css "</style>\n"))
+     "</head>\n"
+     ;; Lets the presenter window see that the slides were exported again.
+     (if notes (format "<body data-build=\"%s\">\n" (md5 contents nil nil 'utf-8))
+       "<body>\n")
+     "<main id=\"deck\">\n"
      contents
      "</main>\n"
      "<script type=\"application/json\" id=\"talk-images\">"
@@ -719,6 +762,7 @@ nothing else.  A layout named in the file is used if it exists."
      "</script>\n"
      (and math (concat "<script>" ox-talk-slides-katex-script "</script>\n"))
      "<script>\n" ox-talk-slides-script "</script>\n"
+     (and notes (concat "<script>\n" ox-talk-slides-presenter-script "</script>\n"))
      "</body>\n</html>\n")))
 
 ;;; Linter
@@ -748,17 +792,45 @@ The value is as in `ox-talk-lint-buffer'."
 
 ;;; Commands
 
+(defun ox-talk-slides--export (suffix notes async subtreep visible-only)
+  "Export to an HTML file whose name ends in SUFFIX, and return its name.
+NOTES is non-nil to include the speaker notes.  ASYNC, SUBTREEP, and
+VISIBLE-ONLY are as in `org-export-to-file'."
+  (ox-talk-slides--lint-before-export)
+  (let* ((org-export-coding-system 'utf-8-unix)
+         (name (org-export-output-file-name ".html" subtreep))
+         (file (concat (file-name-sans-extension name) suffix ".html")))
+    (org-export-to-file 'talk-slides file async subtreep visible-only nil
+                        (and notes '(:talk-notes t)))))
+
 ;;;###autoload
 (defun ox-talk-slides-export-to-html (&optional async subtreep visible-only)
   "Export the current lecture's slides to an HTML file, without notes.
 ASYNC, SUBTREEP, and VISIBLE-ONLY are as in `org-export-to-file'.  Return
 the file's name."
   (interactive)
-  (ox-talk-slides--lint-before-export)
-  (let* ((org-export-coding-system 'utf-8-unix)
-         (name (org-export-output-file-name ".html" subtreep))
-         (file (concat (file-name-sans-extension name) ox-talk-slides-suffix ".html")))
-    (org-export-to-file 'talk-slides file async subtreep visible-only)))
+  (ox-talk-slides--export ox-talk-slides-suffix nil async subtreep visible-only))
+
+;;;###autoload
+(defun ox-talk-slides-export-with-notes (&optional async subtreep visible-only)
+  "Export the current lecture's slides and speaker notes to an HTML file.
+Do not post this file: anyone can read the notes in it.  The arguments are
+as in `ox-talk-slides-export-to-html'."
+  (interactive)
+  (when (string= ox-talk-slides-suffix ox-talk-slides-presenter-suffix)
+    (user-error "The files with and without notes have the same name"))
+  (ox-talk-slides--export ox-talk-slides-presenter-suffix t
+                          async subtreep visible-only))
+
+;;;###autoload
+(defun ox-talk-slides-present (&optional async subtreep visible-only)
+  "Export the current lecture's slides with notes, and open them.
+Press \"S\" in the browser for the window with the notes.  The arguments
+are as in `ox-talk-slides-export-to-html'."
+  (interactive)
+  (let ((file (ox-talk-slides-export-with-notes async subtreep visible-only)))
+    (unless async (browse-url-of-file (expand-file-name file)))
+    file))
 
 ;;;###autoload
 (defun ox-talk-slides-export-and-open (&optional async subtreep visible-only)

@@ -32,6 +32,7 @@ test/verify/*.md
 
 # Exported slides
 *-slides.html
+*-presenter.html
 
 # Exported documents
 *.iapresenter

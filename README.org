@@ -195,16 +195,38 @@ runs it for you.
 * HTML slides
 
 =ox-talk-slides.el= makes one HTML file from the same lecture, so you can present without iA Presenter.
-Everything is inside the file, so it works offline. Press =C-c C-e s s= to export, or =C-c C-e s o= to open
-it too. The result is =NAME-slides.html=. *It has no speaker notes*, so it is safe to post.
+Everything is inside the file, so it works offline. There are two versions:
 
-| Key                                       | Action                               |
-|-------------------------------------------+--------------------------------------|
-| Right, Down, Space, Page Down, Return     | next step or slide                   |
-| Left, Up, Shift-Space, Page Up, Backspace | previous step or slide               |
-| =B= or =.=                                | blank screen; any move brings it back |
-| =F=                                       | full screen                          |
-| Home, End                                 | first or last slide                  |
+| Keys                          | File                  | Speaker notes                  |
+|-------------------------------+-----------------------+--------------------------------|
+| =C-c C-e s p= (=s n= does not open it) | =NAME-presenter.html= | *yes: use it to present, never post it* |
+| =C-c C-e s o= (=s s= does not open it) | =NAME-slides.html=    | no: safe to post               |
+
+These keys work while presenting:
+
+| Key                                       | Action                                    |
+|-------------------------------------------+-------------------------------------------|
+| Right, Down, Space, Page Down, Return     | next step or slide                        |
+| Left, Up, Shift-Space, Page Up, Backspace | previous step or slide                    |
+| =B= or =.=                                | blank screen; any move brings it back     |
+| =F= (slide window)                        | full screen                               |
+| Home, End                                 | first or last slide                       |
+| =S= (slide window)                        | open the presenter window                 |
+| =T= (presenter window)                    | list of slides                            |
+| =+= and =-= (presenter window)            | size of the notes                         |
+| =P= and =R= (presenter window)            | pause and reset the timer                 |
+
+** Presenting with notes
+
+1. Export with =C-c C-e s p=. The slides open in your browser.
+2. Press =S=. The presenter window opens with the notes covered, in case it lands on the projector. If
+   nothing opens, allow pop-up windows for the file.
+3. Drag the slides to the projector and press =F=.
+4. In the presenter window, on your own screen, press Return to show the notes.
+
+Do step 2 before going full screen. The arrow keys and most remotes work in either window. The timer starts with your first
+move. After a new export, reload the slides; the notes follow by themselves. Notes can hold math, tables,
+images, and footnotes.
 
 On a tablet, tap to go on, or swipe. The slide's number is in the address, so reloading after a new export
 stays on the same slide. To make a PDF, print from Chrome; each slide is a page, with all its steps.

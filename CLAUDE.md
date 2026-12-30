@@ -53,11 +53,18 @@ Tabs in the fixtures are significant.
 
 ## Decisions
 
-HTML slides (milestones are in `html-slides-handoff.org`; 1 is done):
+HTML slides (milestones are in `html-slides-handoff.org`; 1 and 2 are done):
 - Our own script, not reveal.js. The page offers `window.talk` and sends `talk:state` events with
   `{type, index, count, step, steps, blank}`. Slides count from 0 there and from 1 in the address.
-- `NAME-slides.html` never has notes; they are taken out of the tree before conversion. Milestone 2 adds
-  `NAME-presenter.html`, with notes in `<template class="notes">`, which browsers never display.
+- `NAME-slides.html` never has notes; they are taken out of the tree before conversion. `NAME-presenter.html`
+  has them in `<template class="notes">`, which browsers never display. Only it contains `presenter.js` and `.css`.
+- Footnotes in a note are numbered and printed apart. Numbered together, a private one would be on the slide.
+- `S` opens the same file with `?presenter`. Messages, by `postMessage` with target `*`: the presenter sends
+  `hello` every second and `{type: "command", name, value}`; the slides answer with the state and a `build` hash of
+  the content, so the presenter reloads itself after a new export. The slides are the only source of the position.
+- The presenter window starts covered, since it may open on the projector. `#shown` in its address skips that.
+- Opened without a slide window, it moves by itself, for practice. `talk.outline()` gives index, title, and notes.
+- In the presenter window, `.slide` and `#deck` rules still apply; do not reuse those names.
 - Steps: `:steps yes` on the slide line, `#+attr_slides: :steps yes` above a list, `:step yes` above
   anything. The nearest list with `:steps` wins. Each sub-item is its own step. Going back shows all steps.
 - SF Pro is not embedded (Apple's license); the theme asks for the system font. KaTeX's fonts are embedded.

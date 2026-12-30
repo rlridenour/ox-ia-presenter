@@ -1,0 +1,70 @@
+/* The presenter window.  Only the file with notes contains this. */
+
+body.presenting { background: #16181c; overflow: hidden; }
+body.presenting #deck { display: none; }
+
+#presenter {
+  position: absolute; inset: 0; display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1.5fr) minmax(320px, 1fr);
+  color: #e8e8ea; font: 18px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+#presenter [hidden] { display: none !important; }
+#presenter header {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 24px;
+  padding: 10px 24px; background: #22252b; font-size: 26px; font-variant-numeric: tabular-nums;
+}
+#presenter #status { flex: 1; font-size: 17px; color: #ffb454; }
+#presenter #timer { display: flex; align-items: center; gap: 8px; }
+#presenter button {
+  font: inherit; font-size: 16px; color: inherit; background: #3a3f49; border: 0;
+  border-radius: 8px; padding: 8px 14px; cursor: pointer;
+}
+#presenter button.on { background: #b3541e; }
+
+/* The theme's variables are given colors that suit a dark window. */
+#presenter #notes {
+  --text: #f2f2f4; --title: #fff; --muted: #a9adb6; --accent: #8ab8ff;
+  --rule: #565b66; --code-background: #262a31;
+  overflow-y: auto; padding: 24px 32px 40vh; line-height: 1.45; outline: none; color: var(--text);
+}
+#notes > :first-child { margin-top: 0; }
+#notes :is(h1, h2, h3, h4) { font-size: 1.15em; }
+#notes pre { font-size: 0.8em; overflow-x: auto; }
+#notes figure { margin: 0.8em 0; }
+#notes figcaption, #notes .footnotes { font-size: 0.75em; }
+#notes .footnotes { position: static; border-top: 1px solid var(--rule); margin-top: 1.2em; padding-top: 0.5em; }
+#notes .picture { max-width: 100%; max-height: 40vh; }
+
+#presenter aside { display: flex; flex-direction: column; gap: 8px; padding: 14px 24px; overflow-y: auto; }
+#presenter h6 { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: #a9adb6; }
+#presenter h6 em { font-style: normal; font-weight: 400; margin-left: 8px; }
+.preview { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
+#next.preview { width: 70%; }
+.preview .stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  transform: scale(var(--preview-scale, 0.2)); transform-origin: 0 0; pointer-events: none;
+}
+/* What is still to come on this slide is faint, not hidden. */
+#now .slide [data-step]:not(.shown) { visibility: visible; opacity: 0.25; }
+#now .slide [data-step]:not(.shown) [data-step] { opacity: 1; }
+#now.blanked .stage { opacity: 0.2; }
+#now.blanked::after {
+  content: "Screen is blank"; position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 24px; color: #fff;
+}
+.preview.end::after {
+  content: "End"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; color: #a9adb6;
+}
+#notes .none { color: #6d727d; font-size: 0.8em; }
+#presenter nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+#list, #cover { position: absolute; inset: 0; z-index: 5; background: #16181c; }
+#list { overflow-y: auto; padding: 24px 32px; }
+#presenter #list ol { margin: 0; padding-left: 3em; font-size: 22px; }
+#presenter #list li { margin: 0; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+#list li:is(.kind-title, .kind-section, .kind-subsection) { font-weight: 700; }
+#list li.here { color: #ffb454; }
+#list li:is(.chosen, :hover) { background: #3a3f49; }
+#cover { z-index: 10; background: #16181c; display: grid; place-items: center; text-align: center; font-size: 26px; }
+
+@media print { #presenter { display: none; } }

@@ -54,6 +54,10 @@
          ,(ox-talk-slides-build--text "structure.css"))
         ("light-css" "The light theme." ,(ox-talk-slides-build--text "light.css"))
         ("script" "Script that shows the slides." ,(ox-talk-slides-build--text "slides.js"))
+        ("presenter-css" "Style sheet for the presenter window."
+         ,(ox-talk-slides-build--text "presenter.css"))
+        ("presenter-script" "Script for the presenter window."
+         ,(ox-talk-slides-build--text "presenter.js"))
         ("katex-css" "KaTeX's style sheet, with its fonts."
          ,(ox-talk-slides-build--katex-css))
         ("katex-script" "KaTeX." ,(ox-talk-slides-build--text "katex/katex.min.js")))
