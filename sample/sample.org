@@ -130,8 +130,7 @@ Cell blocks are not needed here, because the list and the image are separate ele
 #+end_slide
 
 #+begin_slide :cells yes
-#+begin_cell
-#+ia-presenter: ### Title inside a column
+#+begin_cell Title inside a column
 - Lorem ipsum
 - Dolor sit amet
 - Consectetur
@@ -142,7 +141,7 @@ Cell blocks are not needed here, because the list and the image are separate ele
 #+end_slide
 
 #+begin_note
-The slide block has no title of its own. The heading is raw Markdown inside the first cell, so
+The slide block has no title of its own. The heading is on the line that begins the first cell, so
 the image fills the whole right side.
 #+end_note
 
@@ -328,8 +327,7 @@ Use Default to keep a slide in a single block when iA Presenter would have arran
 #+begin_slide :layout Split :cells yes
 [[file:fig/nietzsche.jpg]]
 
-#+begin_cell
-#+ia-presenter: ### The Split layout
+#+begin_cell The Split layout
 For two things of equal weight
 - An image and its discussion
 - An argument and an objection
@@ -354,8 +352,7 @@ two positions compared, or a portrait beside a list.
 #+end_note
 
 #+begin_slide :layout Columns :cells yes
-#+begin_cell
-#+ia-presenter: ### The Columns layout
+#+begin_cell The Columns layout
 For columns with no shared title
 #+end_cell
 
@@ -378,8 +375,7 @@ that this layout makes text small, so prefer Title-and-Columns if it is hard to 
 #+end_note
 
 #+begin_slide :layout Grid :cells yes
-#+begin_cell
-#+ia-presenter: ### The Grid layout
+#+begin_cell The Grid layout
 For four or more small items
 #+end_cell
 
@@ -397,8 +393,7 @@ Use Grid for a set of similar things, such as portraits or key terms. It holds u
 #+begin_slide :layout Caption :cells yes
 [[file:fig/school-of-athens.jpg]]
 
-#+begin_cell
-#+ia-presenter: ### The Caption layout
+#+begin_cell The Caption layout
 For an image with its explanation below
 #+end_cell
 #+end_slide
@@ -408,8 +403,7 @@ Use Caption when the image comes first and the words explain it. Put the image f
 #+end_note
 
 #+begin_slide :layout Caption-Top :cells yes
-#+begin_cell
-#+ia-presenter: ### The Caption-Top layout
+#+begin_cell The Caption-Top layout
 For an image introduced by a heading above
 #+end_cell
 

@@ -230,6 +230,13 @@ Text.[fn:1]
 
 ;;; HTML
 
+(ert-deftest ox-talk-handout-cell-heading ()
+  (let ((org "#+begin_slide :cells yes\n#+begin_cell The 'first'\n- a\n#+end_cell\n\n- b\n#+end_slide\n"))
+    (should (string-search "#strong[The 'first']\n\n- a"
+                           (ox-talk-handout-test-export org)))
+    (should (string-search "<strong>The ‘first’</strong>"
+                           (ox-talk-handout-test-html org)))))
+
 (defun ox-talk-handout-test-html (org &optional canvas)
   "Return the string ORG as the body of an HTML handout, for CANVAS or not."
   (with-temp-buffer

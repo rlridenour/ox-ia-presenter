@@ -135,6 +135,8 @@ Put these after the title on the =#+begin_slide= line:
   them look: in Helvetica, Cover, Title, Section, and Default place their text alike.
 - =:cells yes= puts each part of the slide in its own cell, so that iA Presenter can arrange them
   side by side. The title is a cell too.
+- =:steps yes= shows the items of the slide's lists one at a time in HTML slides. iA Presenter and
+  handouts show them all at once.
 
 ** Columns
 
@@ -144,8 +146,7 @@ or an image is a column by itself. To keep several things together in one column
 
 #+begin_src org
 ,#+begin_slide Two views :layout Title-and-Columns :cells yes
-,#+begin_cell
-,*For*
+,#+begin_cell For
 - One reason
 - Another
 ,#+end_cell
@@ -153,6 +154,8 @@ or an image is a column by itself. To keep several things together in one column
 [[file:img/cave.png]]
 ,#+end_slide
 #+end_src
+
+The text after =#+begin_cell= is the column's heading. It is optional.
 
 See =sample/sample.org= for two and three columns, grids, and every other kind of slide.
 

@@ -20,6 +20,9 @@
 ;; - A `note' special block belongs to the nearest slide before it.  Inside
 ;;   a `slide' block, it belongs to that slide.
 ;; - Everything else is handout text.
+;;
+;; A `cell' special block groups what belongs in one column.  The text after
+;; "#+begin_cell" is its heading.
 
 ;;; Code:
 
@@ -64,8 +67,11 @@ The linter warns about others."
   "Regexp matching the paths of files shown as images or video."
   :type 'regexp)
 
-(defconst ox-talk-slide-options '("layout" "cells" "handout")
+(defconst ox-talk-slide-options '("layout" "cells" "steps" "handout")
   "Options allowed on a \"#+begin_slide\" line.")
+
+(defconst ox-talk--yes-or-no '("yes" "t" "true" "no" "nil" "false")
+  "Values allowed for an option that is on or off.")
 
 (defconst ox-talk-noslide-tag "noslide"
   "Tag that stops a level 1 or 2 headline from making a slide.")
@@ -105,6 +111,22 @@ the value \"\"."
   "Return the value of option NAME, a string, in SLIDE."
   (cdr (assoc name (plist-get slide :options))))
 
+(defun ox-talk-yes-p (value)
+  "Non-nil if VALUE, the string given for an option, means yes."
+  (and (member value '("yes" "t" "true")) t))
+
+(defun ox-talk-parse-title (title)
+  "Return TITLE, a string or nil, as a list of Org objects."
+  (and title
+       (org-element-parse-secondary-string
+        title (org-element-restriction 'headline))))
+
+(defun ox-talk-cell-title (block)
+  "Return the heading of the cell BLOCK as a list of Org objects, or nil.
+It is the text after \"#+begin_cell\"."
+  (ox-talk-parse-title
+   (car (ox-talk-parse-slide-line (org-element-property :parameters block)))))
+
 (defun ox-talk--slide-from-block (block)
   "Return a slide plist for the slide special block BLOCK.
 Notes nested in BLOCK are taken out of its content."
@@ -117,9 +139,7 @@ Notes nested in BLOCK are taken out of its content."
     ;; so a note directly inside the slide is found once, and only once.
     (mapc #'org-element-extract nested)
     (list :kind 'slide
-          :title (and (car parsed)
-                      (org-element-parse-secondary-string
-                       (car parsed) (org-element-restriction 'headline)))
+          :title (ox-talk-parse-title (car parsed))
           :options (cdr parsed)
           :content (org-element-contents block)
           :notes (mapcan (lambda (n) (copy-sequence (org-element-contents n)))
@@ -507,6 +527,17 @@ STYLE is a pair of strings or nil.  INFO is the export state."
                  for name = (substring (symbol-name key) 1)
                  unless (member name ox-talk-image-options)
                  do (warn-about "Unknown image option :%s" name)))
+      (cl-loop for (key value) on (org-export-read-attribute :attr_slides element)
+               by #'cddr
+               for name = (substring (symbol-name key) 1)
+               do (cond
+                   ((not (member name '("step" "steps")))
+                    (warn-about "Unknown option :%s on an attr_slides line" name))
+                   ((not (member (or value "nil") ox-talk--yes-or-no))
+                    (warn-about "Option :%s should be yes or no, not %s" name value))
+                   ((and (string= name "steps") (not (eq type 'plain-list)))
+                    (warn-about "Option :steps is for lists; use :step yes to show \
+this as one piece"))))
       (when (ox-talk-block-p element "slide")
         (when within
           (warn-about "Slide block inside a %s block; it makes no slide of its own"
@@ -520,9 +551,9 @@ STYLE is a pair of strings or nil.  INFO is the export state."
            ((and (string= name "layout")
                  (not (member-ignore-case value ox-talk-layouts)))
             (warn-about "Unknown layout: %s" value))
-           ((and (string= name "cells")
-                 (not (member value '("yes" "t" "true" "no" "nil" "false"))))
-            (warn-about "Option :cells should be yes or no, not %s" value))))))
+           ((and (member name '("cells" "steps"))
+                 (not (member value ox-talk--yes-or-no)))
+            (warn-about "Option :%s should be yes or no, not %s" name value))))))
     (nreverse warnings)))
 
 (defun ox-talk-lint-buffer (check)
@@ -539,7 +570,9 @@ it should include those of `ox-talk-element-warnings'."
                          (ox-talk-logo-warnings)))))
      (org-element-map (org-element-parse-buffer)
          '(special-block paragraph link table src-block example-block fixed-width
-                         latex-environment latex-fragment footnote-reference)
+                         latex-environment latex-fragment footnote-reference
+                         plain-list quote-block verse-block center-block
+                         keyword export-block export-snippet)
        (lambda (element)
          (when (ox-talk-exported-p element)
            (dolist (warning (funcall check element))

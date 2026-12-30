@@ -146,6 +146,22 @@ after
                  "⇥one two **bold still**\n⇥- item wrapped\n⇥> q r\n⇥>\n⇥> s"))
   (should (equal (ox-ia-presenter-test-slide "one\\\\\ntwo") "⇥one\n⇥two")))
 
+;; The heading of a cell is a slide title, not a line of text, so no tab.
+(ert-deftest ox-ia-presenter-cell-heading ()
+  (should (equal (ox-ia-presenter-test-slide
+                  "#+begin_cell The /first/ view\n- a\n#+end_cell\n\n#+begin_cell\n- b\n#+end_cell"
+                  ":cells yes")
+                 "### The *first* view\n⇥- a\n\n⇥- b")))
+
+(ert-deftest ox-ia-presenter-step-options ()
+  (should (equal (ox-ia-presenter-test-slide "#+attr_slides: :steps yes\n- a\n- b" "S :steps yes")
+                 "### S\n⇥- a\n⇥- b"))
+  (should-not (ox-ia-presenter-test-lint
+               "#+begin_slide S :steps yes\n#+attr_slides: :steps yes\n- a\n\n#+attr_slides: :step yes\nText\n#+end_slide\n"))
+  (should (equal (mapcar #'car (ox-ia-presenter-test-lint
+                                "#+begin_slide S :steps maybe\n#+attr_slides: :steps yes\nText\n\n#+attr_slides: :stepp yes\n- a\n#+end_slide\n"))
+                 '(1 3 6))))
+
 (ert-deftest ox-ia-presenter-2-blank-lines-and-cells ()
   (should (equal (ox-ia-presenter-test-slide "a\n\nb" "S") "### S\n⇥a\n⇥b"))
   (should (equal (ox-ia-presenter-test-slide "a\n\nb" "S :cells yes")

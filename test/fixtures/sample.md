@@ -138,7 +138,7 @@ Layout: Title-and-Columns
 ![](fig/school-of-athens.jpg)
 size: cover
 
-The slide block has no title of its own. The heading is raw Markdown inside the first cell, so the image fills the whole right side.
+The slide block has no title of its own. The heading is on the line that begins the first cell, so the image fills the whole right side.
 
 ---
 

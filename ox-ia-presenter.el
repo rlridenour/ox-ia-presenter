@@ -247,12 +247,29 @@ INFO is the export state."
 
 ;;; Slides
 
+(defun ox-ia-presenter--heading (level objects info)
+  "Return a heading of LEVEL containing OBJECTS, or nil if they are empty.
+INFO is the export state."
+  ;; Convert the objects, not a paragraph: nothing in a heading is at the
+  ;; start of a line, so nothing there needs escaping.
+  (when-let* ((text (org-string-nw-p (org-export-data objects info))))
+    (concat (make-string level ?#) " "
+            (string-trim
+             (replace-regexp-in-string
+              (concat "[ \n" ox-ia-presenter--break ox-ia-presenter--shown "]+")
+              " " text)))))
+
 (defun ox-ia-presenter--special-block (block _contents info)
   "Convert a special BLOCK.  INFO is the export state."
   (if (string= (org-element-property :type block) "talk-slide")
       (ox-ia-presenter--slide block info)
-    (string-join (ox-ia-presenter--strings (org-element-contents block) info)
-                 "\n")))
+    (let ((heading (and (ox-talk-block-p block "cell")
+                        (ox-ia-presenter--heading ox-ia-presenter-slide-level
+                                                  (ox-talk-cell-title block) info))))
+      (string-join
+       (append (and heading (list (concat ox-ia-presenter--shown heading)))
+               (ox-ia-presenter--strings (org-element-contents block) info))
+       "\n"))))
 
 (defun ox-ia-presenter--slide (block info)
   "Return the Markdown for the \"talk-slide\" BLOCK.
@@ -265,20 +282,9 @@ INFO is the export state."
                 ('section ox-ia-presenter-section-level)
                 ('subsection ox-ia-presenter-subsection-level)
                 (_ ox-ia-presenter-slide-level)))
-       (heading
-        ;; Convert the objects, not their paragraph: nothing in a heading
-        ;; is at the start of a line, so nothing there needs escaping.
-        (when-let* ((text (org-string-nw-p
-                           (org-export-data
-                            (org-element-contents
-                             (car (org-element-contents title)))
-                            info))))
-          (concat (make-string level ?#) " "
-                  (string-trim
-                   (replace-regexp-in-string
-                    (concat "[ \n" ox-ia-presenter--break
-                            ox-ia-presenter--shown "]+")
-                    " " text)))))
+       (heading (ox-ia-presenter--heading
+                 level (org-element-contents (car (org-element-contents title)))
+                 info))
        ;; The logo gets its own cell, which puts it to the right of the text.
        (logo (seq-filter (lambda (e) (ox-talk-block-p e "talk-logo"))
                          (org-element-contents content)))
@@ -288,7 +294,7 @@ INFO is the export state."
                              (seq-difference (org-element-contents content)
                                              logo #'eq)
                              info))))
-       (cells (member (ox-talk-option slide "cells") '("yes" "t" "true")))
+       (cells (ox-talk-yes-p (ox-talk-option slide "cells")))
        (layout (org-string-nw-p (ox-talk-option slide "layout"))))
     (ox-ia-presenter--finish-scripts
      (string-join

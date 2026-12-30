@@ -480,7 +480,10 @@ any other block calls the Typst function of the same name."
      ((equal style "plain")
       (concat "#parbreak()\n" (and title (format "#strong[%s]\n\n" title)) body
               "\n#parbreak()\n"))
-     ((ox-talk-block-p block "cell") (concat body "\n\n"))
+     ((ox-talk-block-p block "cell")
+      (let ((heading (org-string-nw-p
+                      (org-export-data (ox-talk-cell-title block) info))))
+        (concat (and heading (format "#strong[%s]\n\n" heading)) body "\n\n")))
      (t (org-rlr-typst-special-block block contents info)))))
 
 (defun ox-talk-handout--typst-link (link desc info)
@@ -744,7 +747,11 @@ Canvas cannot show an image on this computer, so its place is marked."
               body))
      ((equal style "plain")
       (concat (and title (format "<p><strong>%s</strong></p>\n" title)) body))
-     ((ox-talk-block-p block "cell") body)
+     ((ox-talk-block-p block "cell")
+      (let ((heading (org-string-nw-p
+                      (org-export-data
+                       (ox-talk-curl-quotes (ox-talk-cell-title block)) info))))
+        (concat (and heading (format "<p><strong>%s</strong></p>\n" heading)) body)))
      (t (org-html-special-block block contents info)))))
 
 (defun ox-talk-handout--html-template (contents info)
