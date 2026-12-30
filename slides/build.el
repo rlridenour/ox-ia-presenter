@@ -52,8 +52,13 @@
                 (nth 0 item) (prin1-to-string (nth 2 item)) (nth 1 item)))
       `(("structure-css" "Style sheet for layouts, steps, and printing."
          ,(ox-talk-slides-build--text "structure.css"))
+        ("base-css" "Style sheet shared by the themes."
+         ,(ox-talk-slides-build--text "base.css"))
         ("light-css" "The light theme." ,(ox-talk-slides-build--text "light.css"))
+        ("dark-css" "The dark theme." ,(ox-talk-slides-build--text "dark.css"))
         ("script" "Script that shows the slides." ,(ox-talk-slides-build--text "slides.js"))
+        ("check-script" "Script that measures the slides."
+         ,(ox-talk-slides-build--text "check.js"))
         ("presenter-css" "Style sheet for the presenter window."
          ,(ox-talk-slides-build--text "presenter.css"))
         ("presenter-script" "Script for the presenter window."

@@ -1,0 +1,54 @@
+/* Dark: the light theme in light text on near-black, for a dim room.
+   Sizes are in pixels of a slide 1920 wide and 1080 high. */
+
+:root {
+  /* Fonts */
+  --body-font: -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --title-font: var(--body-font);
+  --code-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --title-weight: 700;
+
+  /* Sizes of text on most slides */
+  --body-size: 54px;
+  --title-size: 84px;
+  --cell-title-size: 62px;      /* the heading of a column */
+  --code-size: 40px;
+  --caption-size: 34px;
+  --footnote-size: 28px;
+
+  /* Sizes where there is less room: three or more columns, and grids */
+  --small-body-size: 46px;
+  --small-cell-title-size: 52px;
+
+  /* Sizes on special slides */
+  --cover-size: 132px;          /* the lecture's title */
+  --subtitle-size: 64px;
+  --author-size: 46px;          /* also the institute and the date */
+  --section-size: 116px;        /* level 1 headlines */
+  --subsection-size: 96px;      /* level 2 headlines */
+  --image-title-size: 64px;     /* a title over a full-slide image */
+
+  /* Colors */
+  --background: #111317;
+  --text: #f1f1f3;
+  --title: #fff;
+  --muted: #a9adb6;             /* captions, footnotes, bullets */
+  --accent: #8ab8ff;            /* links */
+  --rule: #4a4f5a;
+  --code-background: #22252c;
+  --surround: #111317;          /* beside the slide, if the screen is not 16:9 */
+  --picture-background: #fff;        /* shows through transparent images */
+
+  /* Spacing */
+  --margin-x: 130px;
+  --margin-y: 100px;
+  --gap: 52px;                  /* between the title and what follows */
+  --block-gap: 30px;            /* between blocks in a column */
+  --column-gap: 80px;
+  --item-gap: 0.38em;
+  --caption-height: 64px;       /* room kept for a caption under an image */
+
+  /* Where text sits from top to bottom: flex-start or center */
+  --default-align: center;
+  --column-align: flex-start;
+}

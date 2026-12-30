@@ -345,6 +345,114 @@ PROSE[fn:2]
   (should (< (length (ox-talk-slides-test-export "#+begin_slide S\na\n#+end_slide\n" t))
              50000)))
 
+;;; Themes
+
+(defmacro ox-talk-slides-test-with-themes (&rest body)
+  "Run BODY with an empty folder for the user's themes."
+  (declare (indent 0))
+  `(let ((ox-talk-slides-theme-directory (file-name-as-directory (make-temp-file "themes" t))))
+     (unwind-protect (progn ,@body)
+       (delete-directory ox-talk-slides-theme-directory t))))
+
+(defun ox-talk-slides-test-themed (line)
+  "Return the theme's style element in slides whose file begins with LINE."
+  (let ((html (ox-talk-slides-test-export
+               (concat line "\n#+begin_slide S\na\n#+end_slide\n") t)))
+    (string-match "<style id=\"theme\">\n\\(\\(?:.\\|\n\\)*?\\)</style>" html)
+    (match-string 1 html)))
+
+(ert-deftest ox-talk-slides-themes ()
+  (ox-talk-slides-test-with-themes
+    (should (string= (ox-talk-slides-test-themed "") ox-talk-slides-light-css))
+    (should (string-suffix-p ox-talk-slides-dark-css
+                             (ox-talk-slides-test-themed "#+slide_theme: dark")))
+    (let ((ox-talk-slides-theme "dark"))
+      (should (string-suffix-p ox-talk-slides-dark-css (ox-talk-slides-test-themed "")))
+      (should (string= (ox-talk-slides-test-themed "#+slide_theme: light")
+                       ox-talk-slides-light-css)))
+    (should-error (ox-talk-slides-test-themed "#+slide_theme: nope") :type 'user-error)))
+
+(ert-deftest ox-talk-slides-own-theme ()
+  (ox-talk-slides-test-with-themes
+    (let ((file (ox-talk-slides-copy-theme "dark" "mine")))
+      (should (string= ox-talk-slides-dark-css (ox-talk-slides--theme-text "mine")))
+      (should-error (ox-talk-slides-copy-theme "dark" "mine") :type 'user-error)
+      (should-error (ox-talk-slides-copy-theme "dark" "../mine") :type 'user-error)
+      (copy-file (expand-file-name "../sample/fig/nietzsche.jpg" ox-talk-slides-test-dir)
+                 (expand-file-name "a b.jpg" ox-talk-slides-theme-directory))
+      (write-region "\
+.slide { background: url(\"a b.jpg\"); }
+i { background: url(missing.png) } b { background: url('data:x') }
+/* </style> */" nil file nil 'silent)
+      (let ((css (ox-talk-slides-test-themed "#+slide_theme: mine")))
+        ;; The light theme comes first, for whatever this one does not set.
+        (should (string-prefix-p ox-talk-slides-light-css css))
+        (should (string-search "url(data:image/jpeg;base64,/9j/" css))
+        (should-not (string-search "a b.jpg" css))
+        (should-not (string-search "missing.png" css))
+        (should (string-search "url('data:x')" css))
+        (should (string-search "<\\/style> */" css)))
+      ;; A file beside the lecture, or anywhere.
+      (should (string-search "a b.jpg" (ox-talk-slides--theme-text file))))))
+
+(ert-deftest ox-talk-slides-themes-have-the-same-settings ()
+  "The dark theme differs from the light one only in its colors."
+  (cl-flet ((settings (css)
+              (let ((start 0) found)
+                (while (string-match "^  \\(--[-a-z]+\\): \\([^;]*\\);" css start)
+                  (push (cons (match-string 1 css) (match-string 2 css)) found)
+                  (setq start (match-end 0)))
+                (nreverse found)))
+            (other (css) (replace-regexp-in-string
+                          "/\\* Colors \\*/\\(?:.\\|\n\\)*/\\* Spacing"
+                          "" (substring css (string-search ":root" css)))))
+    (let ((light (settings ox-talk-slides-light-css)))
+      (should (> (length light) 25))
+      (should (equal (mapcar #'car light)
+                     (mapcar #'car (settings ox-talk-slides-dark-css))))
+      ;; Every setting is used, or is used by another.
+      (dolist (setting light)
+        (should (string-search (format "var(%s" (car setting))
+                               (concat ox-talk-slides-base-css
+                                       ox-talk-slides-structure-css)))))
+    (should (string= (other ox-talk-slides-light-css)
+                     (other ox-talk-slides-dark-css)))))
+
+;;; Slides with too much on them
+
+(ert-deftest ox-talk-slides-check-finds-lines ()
+  (unless (ignore-errors (ox-talk-slides--chrome)) (ert-skip "Needs Chrome"))
+  (let ((directory (make-temp-file "slides" t)))
+    (unwind-protect
+        (let ((long (mapconcat #'identity (make-list 20 "- a") "\n")))
+          (write-region (format "#+begin_slide In\n%s\n#+end_slide\n" long)
+                        nil (expand-file-name "in.org" directory) nil 'silent)
+          (with-temp-buffer
+            (setq default-directory (file-name-as-directory directory))
+            (insert "#+title: T\n#+macro: m a\\\\\\\\b\\\\\\\\c\n\n{{{m}}}\n\n"
+                    "* COMMENT Gone\n* Here\n\n#+include: \"in.org\"\n\n"
+                    "#+begin_slide Fits\n- a\n#+end_slide\n\n"
+                    "#+begin_slide Écrit\n#+begin_note\nSECRET\n#+end_note\n" long "\n#+end_slide\n\n"
+                    "#+begin_slide Wide\n: " (make-string 200 ?x) "\n#+end_slide\n")
+            (org-mode)
+            (let ((problems (ox-talk-slides-check)))
+              (should (equal (mapcar #'car problems) '(9 15 41)))
+              (should (string-prefix-p "Slide 5 (Écrit) runs off the slide by "
+                                       (nth 2 (nth 1 problems)))))))
+      (delete-directory directory t))))
+
+(ert-deftest ox-talk-slides-sample-fits ()
+  (unless (ignore-errors (ox-talk-slides--chrome)) (ert-skip "Needs Chrome"))
+  (with-current-buffer
+      (find-file-noselect (expand-file-name "../sample/sample.org" ox-talk-slides-test-dir))
+    (dolist (ox-talk-slides-theme '("light" "dark"))
+      (should-not (cddr (ox-talk-slides--check-buffer))))))
+
+(ert-deftest ox-talk-slides-check-leaves-nothing-in-exports ()
+  (let ((html (ox-talk-slides-test-export "#+begin_slide S\na\n#+end_slide\n" t)))
+    (should-not (string-search "data-line" html))
+    (should-not (string-search "talk-report" html))))
+
 ;;; Packed files
 
 (ert-deftest ox-talk-slides-assets-are-current ()

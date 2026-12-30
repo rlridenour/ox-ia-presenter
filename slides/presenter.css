@@ -38,7 +38,7 @@ body.presenting #deck { display: none; }
 #presenter aside { display: flex; flex-direction: column; gap: 8px; padding: 14px 24px; overflow-y: auto; }
 #presenter h6 { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: #a9adb6; }
 #presenter h6 em { font-style: normal; font-weight: 400; margin-left: 8px; }
-.preview { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
+.preview { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; outline: 1px solid #4a4f5a; }
 #next.preview { width: 70%; }
 .preview .stage {
   position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;

@@ -19,6 +19,10 @@
 ;; The style sheets and the script are ordinary files in slides/, packed into
 ;; `ox-talk-slides-assets' by slides/build.el.
 ;;
+;; A theme is a style sheet, chosen with "#+slide_theme: NAME".  "light" and
+;; "dark" are built in; `ox-talk-slides-copy-theme' makes one to edit.
+;; `ox-talk-slides-check' lists the slides that have too much on them.
+;;
 ;; To show things one at a time:
 ;;
 ;; - ":steps yes" on the "#+begin_slide" line, for every list on the slide
@@ -52,6 +56,29 @@
   "Longest side, in pixels, of an image in the slides.
 Larger ones are scaled down, if `sips' or ImageMagick is installed."
   :type 'integer)
+
+(defcustom ox-talk-slides-theme "light"
+  "Theme for slides whose file has no \"#+slide_theme:\" line.
+It is the name of a style sheet in `ox-talk-slides-theme-directory',
+without \".css\", or else a built-in theme: \"light\" or \"dark\".  It may also
+be the name of a file ending in \".css\", relative to the lecture."
+  :type 'string)
+
+(defcustom ox-talk-slides-theme-directory
+  (locate-user-emacs-file "slide-themes/")
+  "Folder for your own themes, which are CSS files.
+Make one with \\[ox-talk-slides-copy-theme]."
+  :type 'directory)
+
+(defcustom ox-talk-slides-chrome nil
+  "Program that `ox-talk-slides-check' measures slides with.
+It must be Google Chrome or a browser made from Chromium.  If nil, look
+for one in the usual places."
+  :type '(choice (const :tag "Find it" nil) file))
+
+(defconst ox-talk-slides--themes
+  `(("light" . ,ox-talk-slides-light-css) ("dark" . ,ox-talk-slides-dark-css))
+  "The built-in themes, as (NAME . CSS).")
 
 (defconst ox-talk-slides--filters
   '(("grayscale" . "grayscale(1)") ("sepia" . "sepia(1)") ("blur" . "blur(12px)")
@@ -103,6 +130,40 @@ ELEMENTS).  Return nil if there are none."
       (apply #'org-element-create 'special-block '(:type "talk-footnotes")
              (nreverse notes)))))
 
+(defun ox-talk-slides--mark-lines (_backend)
+  "Give each line in this buffer its number, as a text property.
+Export works on a copy, where included files and macros move the lines."
+  (save-excursion
+    (save-restriction
+      (widen)
+      (goto-char (point-min))
+      (let ((line 1))
+        (while (not (eobp))
+          (put-text-property (point) (min (point-max) (1+ (line-end-position)))
+                             'ox-talk-slides-line line)
+          (setq line (1+ line))
+          (forward-line))))))
+
+(defun ox-talk-slides--line (slide)
+  "Return the line in the Org file that the \"talk-slide\" block SLIDE is from.
+For text from an included file, return the line that includes it."
+  (let* ((element (plist-get (org-element-property :talk-slide slide) :element))
+         (position (and element (or (org-element-post-affiliated element)
+                                    (org-element-begin element)))))
+    (or (and position
+             (or (get-text-property position 'ox-talk-slides-line)
+                 (let ((before (if (and (> position (point-min))
+                                        (get-text-property (1- position)
+                                                           'ox-talk-slides-line))
+                                   position
+                                 (previous-single-property-change
+                                  position 'ox-talk-slides-line))))
+                   (and before (> before (point-min))
+                        (when-let* ((line (get-text-property
+                                           (1- before) 'ox-talk-slides-line)))
+                          (1+ line))))))
+        1)))
+
 (defun ox-talk-slides--prepare (tree backend info)
   "Replace TREE with one that holds only slides.
 Their notes are removed, unless INFO has the property :talk-notes.
@@ -124,6 +185,8 @@ BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
          (definitions (append definitions inline))
          (tree (ox-talk-build-tree tree backend info)))
     (dolist (slide (org-element-contents tree))
+      (when (plist-get info :talk-check)
+        (org-element-put-property slide :talk-line (ox-talk-slides--line slide)))
       (let ((notes (ox-talk-slides--part slide "talk-notes")))
         (if (and (plist-get info :talk-notes) (org-element-contents notes))
             ;; Numbered apart, or a footnote to a note would be on the slide.
@@ -159,11 +222,14 @@ BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
         (?n "With notes, to HTML file"
             (lambda (a s v _b) (ox-talk-slides-export-with-notes a s v)))
         (?p "Present: with notes, and open"
-            (lambda (a s v _b) (ox-talk-slides-present a s v)))))
+            (lambda (a s v _b) (ox-talk-slides-present a s v)))
+        (?c "Check for slides with too much on them"
+            (lambda (_a _s _v _b) (ox-talk-slides-check)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
     (:institute "INSTITUTE" nil nil parse)
     (:logo "LOGO" nil ox-talk-logo t)
+    (:slide-theme "SLIDE_THEME" nil ox-talk-slides-theme t)
     (:cite-export "CITE_EXPORT" nil '((t talk-slides)))
     (:html-doctype "HTML_DOCTYPE" nil "html5")
     (:html-indent nil nil nil)
@@ -605,6 +671,80 @@ The slides must work without the internet."
                  nil))
       (when (file-exists-p file) (delete-file file)))))
 
+;;; Themes
+
+(defun ox-talk-slides--own-themes ()
+  "Return the names of the themes in `ox-talk-slides-theme-directory'."
+  (and (file-directory-p ox-talk-slides-theme-directory)
+       (mapcar #'file-name-sans-extension
+               (directory-files ox-talk-slides-theme-directory nil "\\`[^.].*\\.css\\'"))))
+
+(defun ox-talk-slides--theme-names ()
+  "Return the names of every theme, the user's own first."
+  (delete-dups (append (ox-talk-slides--own-themes)
+                       (mapcar #'car ox-talk-slides--themes))))
+
+(defun ox-talk-slides--theme-file (name)
+  "Return the file of the theme NAME, or nil if there is none.
+A theme of the user's own replaces a built-in one with the same name."
+  (let ((file (if (string-suffix-p ".css" name t) (expand-file-name name)
+                (expand-file-name (concat name ".css")
+                                  ox-talk-slides-theme-directory))))
+    (and (file-regular-p file) (file-readable-p file) file)))
+
+(defun ox-talk-slides--theme-text (name)
+  "Return the CSS of the theme NAME, as it was written.
+Signal an error if there is no such theme."
+  (if-let* ((file (ox-talk-slides--theme-file name)))
+      (with-temp-buffer
+        (let ((coding-system-for-read 'utf-8)) (insert-file-contents file))
+        (buffer-string))
+    (or (cdr (assoc name ox-talk-slides--themes))
+        (user-error "No slide theme named \"%s\"; there are: %s" name
+                    (string-join (ox-talk-slides--theme-names) ", ")))))
+
+(defun ox-talk-slides--embed-files (css directory)
+  "Return CSS with the images and fonts that it names inside it.
+Their names are relative to DIRECTORY."
+  (replace-regexp-in-string
+   "url([ \t\n]*\\(?:\"\\([^\"]*\\)\"\\|'\\([^']*\\)'\\|\\([^\"')]*\\)\\))"
+   (lambda (match)
+     (save-match-data
+       (let ((name (string-trim (or (match-string 1 match) (match-string 2 match)
+                                    (match-string 3 match)))))
+         (cond
+          ((string-match-p "\\`\\(?:data:\\|#\\)" name) match)
+          ((string-match-p "\\`\\(?:[a-z]+:\\|\\)//" name)
+           (message "Slides: the theme needs the internet for %s" name)
+           match)
+          (t
+           (let* ((file (expand-file-name (url-unhex-string name) directory))
+                  (extension (downcase (or (file-name-extension file) "")))
+                  (data (and (file-regular-p file) (file-readable-p file)
+                             (if (member extension '("woff2" "woff" "ttf" "otf"))
+                                 (string-replace
+                                  "data:image/" "data:font/"
+                                  (ox-talk-slides--data-address file extension))
+                               (ox-talk-slides--file-data file)))))
+             (unless data (message "Slides: missing file in the theme: %s" name))
+             (format "url(%s)" (or data "data:,"))))))))
+   css t t))
+
+(defun ox-talk-slides--theme (info)
+  "Return the CSS of the theme that INFO asks for.
+The light theme comes before it, so that a theme need not set everything."
+  (let* ((name (or (org-string-nw-p (plist-get info :slide-theme)) "light"))
+         (name (string-trim name))
+         (file (ox-talk-slides--theme-file name))
+         (css (ox-talk-slides--theme-text name)))
+    (when file
+      (setq css (ox-talk-slides--embed-files css (file-name-directory file)))
+      (when (string-match-p "@import" css)
+        (message "Slides: \"@import\" in a theme does not work; copy the rules into it")))
+    (concat (and (or file (not (string= name "light"))) ox-talk-slides-light-css)
+            ;; Nothing in the theme may end the style element.
+            (replace-regexp-in-string "</" "<\\\\/" css))))
+
 ;;; Slides
 
 (defun ox-talk-slides--special-block (block contents info)
@@ -714,7 +854,9 @@ nothing else.  A layout named in the file is used if it exists."
                             (string-join columns "\n")))))
          (t (setq cells nil)
             (string-join (delq nil (cons heading (mapcar #'cdr parts))) "\n")))))
-    (format "<section class=\"slide\" data-kind=\"%s\" data-layout=\"%s\"%s>\n%s\n</section>\n"
+    (format "<section class=\"slide\"%s data-kind=\"%s\" data-layout=\"%s\"%s>\n%s\n</section>\n"
+            (if-let* ((line (org-element-property :talk-line block)))
+                (format " data-line=\"%d\"" line) "")
             kind layout
             (if (member layout ox-talk-slides--cell-layouts)
                 (format " data-cells=\"%d\"" cells) "")
@@ -733,7 +875,8 @@ nothing else.  A layout named in the file is used if it exists."
   "Return the whole page around CONTENTS; INFO is the export state."
   (let ((math (string-search "class=\"math" contents))
         (images (cdr (plist-get info :talk-images)))
-        (notes (plist-get info :talk-notes)))
+        (notes (plist-get info :talk-notes))
+        (theme (ox-talk-slides--theme info)))
     (concat
      "<!DOCTYPE html>\n"
      (and notes "<!-- PRIVATE: this file contains speaker notes. Do not post it. -->\n")
@@ -746,11 +889,12 @@ nothing else.  A layout named in the file is used if it exists."
              (if notes " (with notes)" ""))
      "<style>\n" ox-talk-slides-structure-css "</style>\n"
      (and math (concat "<style>" ox-talk-slides-katex-css "</style>\n"))
-     "<style id=\"theme\">\n" ox-talk-slides-light-css "</style>\n"
+     "<style>\n" ox-talk-slides-base-css "</style>\n"
+     "<style id=\"theme\">\n" theme "</style>\n"
      (and notes (concat "<style>\n" ox-talk-slides-presenter-css "</style>\n"))
      "</head>\n"
      ;; Lets the presenter window see that the slides were exported again.
-     (if notes (format "<body data-build=\"%s\">\n" (md5 contents nil nil 'utf-8))
+     (if notes (format "<body data-build=\"%s\">\n" (md5 (concat theme contents) nil nil 'utf-8))
        "<body>\n")
      "<main id=\"deck\">\n"
      contents
@@ -763,6 +907,8 @@ nothing else.  A layout named in the file is used if it exists."
      (and math (concat "<script>" ox-talk-slides-katex-script "</script>\n"))
      "<script>\n" ox-talk-slides-script "</script>\n"
      (and notes (concat "<script>\n" ox-talk-slides-presenter-script "</script>\n"))
+     (and (plist-get info :talk-check)
+          (concat "<script>\n" ox-talk-slides-check-script "</script>\n"))
      "</body>\n</html>\n")))
 
 ;;; Linter
@@ -790,7 +936,135 @@ The value is as in `ox-talk-lint-buffer'."
     (ox-talk-show-problems problems "*Slides lint*")
     (ox-talk-stop-on-errors problems)))
 
+;;; Finding slides with too much on them
+
+(defun ox-talk-slides--chrome ()
+  "Return the program to measure slides with, or signal an error."
+  (or (if ox-talk-slides-chrome
+          (executable-find (expand-file-name ox-talk-slides-chrome))
+        (or (seq-find
+             #'file-executable-p
+             (mapcar (lambda (name)
+                       (format "/Applications/%s.app/Contents/MacOS/%s" name name))
+                     '("Google Chrome" "Chromium" "Brave Browser" "Microsoft Edge")))
+            (seq-some #'executable-find
+                      '("google-chrome" "google-chrome-stable" "chromium"
+                        "chromium-browser"))))
+      (user-error "Checking needs Google Chrome; see `ox-talk-slides-chrome'")))
+
+(defun ox-talk-slides--measure (file)
+  "Open the page FILE in a hidden browser, and return its report, an alist."
+  (let* ((chrome (ox-talk-slides--chrome))
+         (profile (make-temp-file "slides-chrome" t))
+         (deadline (+ (float-time) 60))
+         process)
+    (unwind-protect
+        (with-temp-buffer
+          (setq process
+                (make-process
+                 :name "slides-check" :buffer (current-buffer) :noquery t
+                 :connection-type 'pipe :coding 'utf-8
+                 :stderr (get-buffer-create " *slides-check errors*")
+                 :sentinel #'ignore
+                 :command
+                 (list chrome "--headless" "--disable-gpu" "--no-first-run"
+                       "--disable-extensions" "--disable-background-networking"
+                       (concat "--user-data-dir=" profile)
+                       "--window-size=1920,1080" "--virtual-time-budget=20000"
+                       "--dump-dom" (concat "file://" (url-hexify-string file url-path-allowed-chars)))))
+          (while (and (process-live-p process) (< (float-time) deadline)
+                      (not (save-excursion (goto-char (point-min))
+                                           (search-forward "</html>" nil t))))
+            (accept-process-output process 0.2))
+          (accept-process-output process 0.1)
+          (goto-char (point-min))
+          (unless (re-search-forward "<pre id=\"talk-report\">\\([^<]*\\)</pre>" nil t)
+            (user-error "Chrome did not measure the slides"))
+          (let ((report (json-parse-string
+                         (decode-coding-string (url-unhex-string (match-string 1)) 'utf-8)
+                         :object-type 'alist :array-type 'list)))
+            (when-let* ((problem (alist-get 'error report)))
+              (user-error "Chrome could not measure the slides: %s" problem))
+            report))
+      (when (process-live-p process) (delete-process process))
+      (when-let* ((buffer (get-buffer " *slides-check errors*")))
+        (when-let* ((other (get-buffer-process buffer))) (delete-process other))
+        (kill-buffer buffer))
+      (ignore-errors (delete-directory profile t)))))
+
+(defun ox-talk-slides--check-buffer ()
+  "Measure the slides of the current buffer.
+Return (COUNT FULL . PROBLEMS): the number of slides, how many of them have
+too much on them, and a list as in `ox-talk-lint-buffer'."
+  (let* ((file (make-temp-file "slides-check" nil ".html"))
+         (org-export-before-processing-functions
+          (cons #'ox-talk-slides--mark-lines org-export-before-processing-functions))
+         (html (org-export-as 'talk-slides nil nil nil '(:talk-check t))))
+    (unwind-protect
+        (progn
+          (let ((coding-system-for-write 'utf-8-unix))
+            (write-region html nil file nil 'silent))
+          (let ((report (ox-talk-slides--measure file)))
+            (cl-list*
+             (alist-get 'count report)
+             (length (alist-get 'slides report))
+             (cl-loop
+              for slide in (alist-get 'slides report)
+              nconc (mapcar
+                     (lambda (problem)
+                       (list (alist-get 'line slide) 'warning
+                             (format "Slide %d (%s) %s" (alist-get 'slide slide)
+                                     (alist-get 'title slide) problem)))
+                     (alist-get 'problems slide))))))
+      (delete-file file))))
+
 ;;; Commands
+
+;;;###autoload
+(defun ox-talk-slides-check ()
+  "List the slides that have too much on them, with links to their lines.
+Every slide is laid out in a hidden Chrome, in the lecture's theme, and
+measured with all its steps showing.  Other problems in the file are
+listed too.  Return the list, as in `ox-talk-lint-buffer'."
+  (interactive)
+  (let ((problems (ox-talk-slides-lint-buffer)))
+    (when (seq-some (lambda (p) (eq (nth 1 p) 'error)) problems)
+      (ox-talk-show-problems problems "*Slides check*")
+      (ox-talk-stop-on-errors problems))
+    (message "Measuring the slides...")
+    (pcase-let* ((`(,count ,full . ,overfull)
+                  (org-with-wide-buffer (ox-talk-slides--check-buffer)))
+                 (problems (sort (append problems overfull)
+                                 (lambda (a b) (< (car a) (car b))))))
+      (if problems (ox-talk-show-problems problems "*Slides check*")
+        (when-let* ((window (get-buffer-window "*Slides check*")))
+          (quit-window nil window)))
+      (if (zerop full) (message "All %d slides fit" count)
+        (message "%d of %d slides have too much on them" full count))
+      problems)))
+
+;;;###autoload
+(defun ox-talk-slides-copy-theme (theme name)
+  "Copy THEME to a new theme called NAME, and open it to edit.
+The new file goes into `ox-talk-slides-theme-directory'.  To use it, put
+\"#+slide_theme: NAME\" in a lecture, or set `ox-talk-slides-theme'."
+  (interactive
+   (list (completing-read "Copy theme: " (ox-talk-slides--theme-names) nil t nil nil "light")
+         (read-string "Name of the new theme: ")))
+  (setq name (string-remove-suffix ".css" (string-trim name)))
+  (unless (string-match-p "\\`[[:alnum:]][-_[:alnum:]]*\\'" name)
+    (user-error "Use only letters, numbers, and hyphens in the name"))
+  (let ((text (ox-talk-slides--theme-text theme))
+        (file (expand-file-name (concat name ".css") ox-talk-slides-theme-directory)))
+    (when (file-exists-p file)
+      (user-error "There is already a theme named \"%s\"" name))
+    (make-directory ox-talk-slides-theme-directory t)
+    (let ((coding-system-for-write 'utf-8-unix))
+      (write-region text nil file nil nil nil 'excl))
+    (if noninteractive file
+      (find-file file)
+      (message "Use it with \"#+slide_theme: %s\"" name)
+      file)))
 
 (defun ox-talk-slides--export (suffix notes async subtreep visible-only)
   "Export to an HTML file whose name ends in SUFFIX, and return its name.

@@ -12,6 +12,7 @@ emacs -Q --batch -L . -l test/ox-talk-slides-test.el -f ert-run-tests-batch-and-
 emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -L ../ox-rlr-typst -f batch-byte-compile *.el; rm -f *.elc
 emacs -Q --batch -L . -l ox-ia-presenter sample/sample.org -f ox-ia-presenter-export-to-file
 emacs -Q --batch -L . -l ox-talk-slides sample/sample.org -f ox-talk-slides-export-to-html
+emacs -Q --batch -L . -l ox-talk-slides sample/sample.org -f ox-talk-slides-check
 ```
 
 After changing anything in `slides/`, pack it again (a test fails if you forget):
@@ -21,7 +22,7 @@ emacs -Q --batch -l slides/build.el -f ox-talk-slides-build
 ```
 
 Tests cannot see the slides. After changing CSS, save every slide as an image with headless Chrome and
-look at them; `talk.goTo(n, Infinity)` in the page shows slide n with all its steps.
+look at them, in both themes; `talk.goTo(n, Infinity)` in the page shows slide n with all its steps.
 
 `test/verify/verify.org` is the deck for checking iA Presenter's behavior by eye. Export it the
 same way as the sample. Its raw export blocks bypass the exporter's protections on purpose.
@@ -49,11 +50,12 @@ Tabs in the fixtures are significant.
 
 - `ox-talk-slides.el`: the HTML slides, derived from Org's `html`. `slides/` holds the style sheets,
   script, and KaTeX as ordinary files; `slides/build.el` packs them into `ox-talk-slides-assets.el`.
-  `structure.css` has positions and scaling; `light.css` is the theme.
+  In the page they come in this order: `structure.css` (positions and scaling), `base.css` (how the settings are used),
+  `light.css` (settings only), and then the chosen theme. `check.js` is only in the page that is measured.
 
 ## Decisions
 
-HTML slides (milestones are in `html-slides-handoff.org`; 1 and 2 are done):
+HTML slides (milestones are in `html-slides-handoff.org`; 1 to 3 are done):
 - Our own script, not reveal.js. The page offers `window.talk` and sends `talk:state` events with
   `{type, index, count, step, steps, blank}`. Slides count from 0 there and from 1 in the address.
 - `NAME-slides.html` never has notes; they are taken out of the tree before conversion. `NAME-presenter.html`
@@ -74,6 +76,14 @@ HTML slides (milestones are in `html-slides-handoff.org`; 1 and 2 are done):
 - The title is a cell in Columns, Split, Grid, and the Caption layouts, as in iA Presenter.
 - KaTeX uses class names such as `text` inside formulas. Always write `.slide > .text`, never `.text`.
 - Footnotes are numbered from 1 on each slide.
+- Themes: `#+slide_theme:` or `ox-talk-slides-theme`. The user's folder comes before the built-in ones. An unknown
+  theme stops the export. The light theme is always underneath, so older themes survive new settings.
+- `dark.css` repeats every setting, so that a copy of it is complete. A test keeps all but the colors the same, so
+  change a size in both files.
+- `--picture-background` is white in the dark theme, since the school's logo has black letters on nothing.
+- `ox-talk-slides-check` runs Chrome with `--dump-dom` on a temporary page without notes, whose script replaces the
+  page with its report. Lines are kept as text properties set on the export's copy of the buffer, before
+  included files and macros are expanded. Text is measured line by line, and KaTeX only by its `.base` parts.
 - iPad app (milestone 4): separate from slipshow-presenter, with Pencil drawing that is not saved.
 - Not seen working: Safari, a projector, a remote, AirPlay.
 

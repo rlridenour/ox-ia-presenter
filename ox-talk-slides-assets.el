@@ -156,46 +156,8 @@ figure.small > .picture, .picture.inline { max-width: 100%; max-height: 400px; w
 "
   "Style sheet for layouts, steps, and printing.")
 
-(defconst ox-talk-slides-light-css "/* Light: plain and left-aligned, in the system font, which on a Mac or an
-   iPad is SF Pro.  Sizes are in pixels of a slide 1920 wide and 1080 high. */
-
-:root {
-  /* Fonts */
-  --body-font: -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif;
-  --title-font: var(--body-font);
-  --code-font: ui-monospace, \"SF Mono\", Menlo, Consolas, monospace;
-  --body-size: 54px;
-  --title-size: 84px;
-  --cover-size: 132px;
-  --section-size: 116px;
-  --subsection-size: 96px;
-  --cell-title-size: 62px;
-  --caption-size: 34px;
-  --footnote-size: 28px;
-
-  /* Colors */
-  --background: #fff;
-  --text: #111;
-  --title: #000;
-  --muted: #666;
-  --accent: #0a5bd3;
-  --rule: #ccc;
-  --code-background: #f3f3f5;
-  --surround: #fff;             /* beside the slide, if the screen is not 16:9 */
-
-  /* Spacing */
-  --margin-x: 130px;
-  --margin-y: 100px;
-  --gap: 52px;                  /* between the title and what follows */
-  --block-gap: 30px;            /* between blocks in a column */
-  --column-gap: 80px;
-  --item-gap: 0.38em;
-  --caption-height: 64px;       /* room kept for a caption under an image */
-
-  /* Where text sits from top to bottom: flex-start or center */
-  --default-align: center;
-  --column-align: flex-start;
-}
+(defconst ox-talk-slides-base-css "/* Looks shared by every theme: how the settings in a theme are used.  A theme
+   comes after this in the page, so a rule in a theme can replace any of these. */
 
 .slide {
   background: var(--background); color: var(--text);
@@ -206,7 +168,7 @@ figure.small > .picture, .picture.inline { max-width: 100%; max-height: 400px; w
 
 h1, h2, h3 {
   font-family: var(--title-font); color: var(--title);
-  font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance;
+  font-weight: var(--title-weight); line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance;
 }
 h1 { font-size: var(--cover-size); }
 h2 { font-size: var(--title-size); }
@@ -217,8 +179,8 @@ h3 { font-size: var(--cell-title-size); }
 [data-layout=\"section\"] h2 { font-size: var(--section-size); }
 
 /* The title slide */
-[data-kind=\"title\"] p { color: var(--muted); font-size: 46px; }
-[data-kind=\"title\"] p.subtitle { color: var(--text); font-size: 64px; margin-bottom: 40px; }
+[data-kind=\"title\"] p { color: var(--muted); font-size: var(--author-size); }
+[data-kind=\"title\"] p.subtitle { color: var(--text); font-size: var(--subtitle-size); margin-bottom: 40px; }
 [data-kind=\"title\"] .text { gap: 14px; }
 [data-kind=\"title\"] h1 { margin-bottom: 22px; }
 
@@ -243,7 +205,7 @@ blockquote { padding-left: 0.8em; border-left: 8px solid var(--rule); }
 blockquote p { margin: 0; }
 blockquote p + p { margin-top: 0.5em; }
 code { font-family: var(--code-font); font-size: 0.86em; }
-pre { font-family: var(--code-font); font-size: 40px; line-height: 1.45; background: var(--code-background);
+pre { font-family: var(--code-font); font-size: var(--code-size); line-height: 1.45; background: var(--code-background);
   padding: 0.8em 1em; border-radius: 12px; }
 pre code { font-size: inherit; }
 sub, sup { font-size: 0.65em; line-height: 0; }
@@ -260,13 +222,131 @@ tbody tr + tr td { border-top: 2px solid var(--rule); }
 
 /* Smaller text where there is less room */
 [data-layout=\"columns\"], [data-layout=\"grid\"],
-[data-layout=\"title-and-columns\"]:not([data-cells=\"1\"], [data-cells=\"2\"]) { --body-size: 46px; --cell-title-size: 52px; }
+[data-layout=\"title-and-columns\"]:not([data-cells=\"1\"], [data-cells=\"2\"]) { --body-size: var(--small-body-size); --cell-title-size: var(--small-cell-title-size); }
 
 /* The title over a full-slide image */
-[data-layout=\"image\"] > h2 { background: var(--background); padding: 28px 48px 32px; font-size: 64px; }
+[data-layout=\"image\"] > h2 { background: var(--background); padding: 28px 48px 32px; font-size: var(--image-title-size); }
 [data-layout=\"image\"] figcaption { padding: 14px 40px 18px; }
+
+/* Behind transparent images, with a border around the logo. */
+.picture { background: var(--picture-background); }
+.logo .picture { box-shadow: 0 0 0 32px var(--picture-background); }
+"
+  "Style sheet shared by the themes.")
+
+(defconst ox-talk-slides-light-css "/* Light: plain and left-aligned, in the system font, which on a Mac or an
+   iPad is SF Pro.  Sizes are in pixels of a slide 1920 wide and 1080 high. */
+
+:root {
+  /* Fonts */
+  --body-font: -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif;
+  --title-font: var(--body-font);
+  --code-font: ui-monospace, \"SF Mono\", Menlo, Consolas, monospace;
+  --title-weight: 700;
+
+  /* Sizes of text on most slides */
+  --body-size: 54px;
+  --title-size: 84px;
+  --cell-title-size: 62px;      /* the heading of a column */
+  --code-size: 40px;
+  --caption-size: 34px;
+  --footnote-size: 28px;
+
+  /* Sizes where there is less room: three or more columns, and grids */
+  --small-body-size: 46px;
+  --small-cell-title-size: 52px;
+
+  /* Sizes on special slides */
+  --cover-size: 132px;          /* the lecture's title */
+  --subtitle-size: 64px;
+  --author-size: 46px;          /* also the institute and the date */
+  --section-size: 116px;        /* level 1 headlines */
+  --subsection-size: 96px;      /* level 2 headlines */
+  --image-title-size: 64px;     /* a title over a full-slide image */
+
+  /* Colors */
+  --background: #fff;
+  --text: #111;
+  --title: #000;
+  --muted: #666;                /* captions, footnotes, bullets */
+  --accent: #0a5bd3;            /* links */
+  --rule: #ccc;
+  --code-background: #f3f3f5;
+  --surround: #fff;             /* beside the slide, if the screen is not 16:9 */
+  --picture-background: transparent; /* shows through transparent images */
+
+  /* Spacing */
+  --margin-x: 130px;
+  --margin-y: 100px;
+  --gap: 52px;                  /* between the title and what follows */
+  --block-gap: 30px;            /* between blocks in a column */
+  --column-gap: 80px;
+  --item-gap: 0.38em;
+  --caption-height: 64px;       /* room kept for a caption under an image */
+
+  /* Where text sits from top to bottom: flex-start or center */
+  --default-align: center;
+  --column-align: flex-start;
+}
 "
   "The light theme.")
+
+(defconst ox-talk-slides-dark-css "/* Dark: the light theme in light text on near-black, for a dim room.
+   Sizes are in pixels of a slide 1920 wide and 1080 high. */
+
+:root {
+  /* Fonts */
+  --body-font: -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif;
+  --title-font: var(--body-font);
+  --code-font: ui-monospace, \"SF Mono\", Menlo, Consolas, monospace;
+  --title-weight: 700;
+
+  /* Sizes of text on most slides */
+  --body-size: 54px;
+  --title-size: 84px;
+  --cell-title-size: 62px;      /* the heading of a column */
+  --code-size: 40px;
+  --caption-size: 34px;
+  --footnote-size: 28px;
+
+  /* Sizes where there is less room: three or more columns, and grids */
+  --small-body-size: 46px;
+  --small-cell-title-size: 52px;
+
+  /* Sizes on special slides */
+  --cover-size: 132px;          /* the lecture's title */
+  --subtitle-size: 64px;
+  --author-size: 46px;          /* also the institute and the date */
+  --section-size: 116px;        /* level 1 headlines */
+  --subsection-size: 96px;      /* level 2 headlines */
+  --image-title-size: 64px;     /* a title over a full-slide image */
+
+  /* Colors */
+  --background: #111317;
+  --text: #f1f1f3;
+  --title: #fff;
+  --muted: #a9adb6;             /* captions, footnotes, bullets */
+  --accent: #8ab8ff;            /* links */
+  --rule: #4a4f5a;
+  --code-background: #22252c;
+  --surround: #111317;          /* beside the slide, if the screen is not 16:9 */
+  --picture-background: #fff;        /* shows through transparent images */
+
+  /* Spacing */
+  --margin-x: 130px;
+  --margin-y: 100px;
+  --gap: 52px;                  /* between the title and what follows */
+  --block-gap: 30px;            /* between blocks in a column */
+  --column-gap: 80px;
+  --item-gap: 0.38em;
+  --caption-height: 64px;       /* room kept for a caption under an image */
+
+  /* Where text sits from top to bottom: flex-start or center */
+  --default-align: center;
+  --column-align: flex-start;
+}
+"
+  "The dark theme.")
 
 (defconst ox-talk-slides-script "// Shows one slide at a time.  The page offers window.talk, and reports every
 // change with a \"talk:state\" event.  In the presenter window, which presenter.js
@@ -411,6 +491,97 @@ tbody tr + tr td { border-top: 2px solid var(--rule); }
 "
   "Script that shows the slides.")
 
+(defconst ox-talk-slides-check-script "// Finds slides with too much on them.  Only the temporary page made by
+// `ox-talk-slides-check' contains this.  It replaces the page with its report.
+(function () {
+  \"use strict\";
+  // In pixels of a slide that is 1920 by 1080.  A line of text is measured
+  // taller than it looks, so more is allowed from top to bottom.
+  const slack = 3, slackBelow = 16;
+
+  function measure(slide) {
+    const edge = slide.getBoundingClientRect(), scale = edge.width / 1920;
+    const box = (r) => ({ left: (r.left - edge.left) / scale, right: (r.right - edge.left) / scale,
+                          top: (r.top - edge.top) / scale, bottom: (r.bottom - edge.top) / scale });
+    const inner = (el) => { // without its padding
+      const b = box(el.getBoundingClientRect()), s = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
+      return { left: b.left + n(s.paddingLeft), right: b.right - n(s.paddingRight),
+               top: b.top + n(s.paddingTop), bottom: b.bottom - n(s.paddingBottom) };
+    };
+    const problems = [], foot = slide.querySelector(\":scope > .footnotes\");
+    let off = 0, wide = 0, tall = 0, low = 0;
+    const look = (b, limit, text) => {
+      off = Math.max(off, -b.left, -b.top, b.right - 1920, b.bottom - 1080);
+      wide = Math.max(wide, limit.left - b.left, b.right - limit.right);
+      tall = Math.max(tall, limit.top - b.top, b.bottom - limit.bottom);
+      if (text) low = Math.max(low, b.bottom);
+    };
+    const limitOf = (el) => inner(el.closest(\".cell\") || slide);
+
+    // Text, by the lines it makes; the boxes around it may be larger or smaller.
+    const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walker.nextNode()) {
+      const node = walker.currentNode, el = node.parentElement;
+      if (!node.data.trim() || el.closest(\".katex, .footnotes, template, [data-layout=image] > :is(h1, h2), figure\")) continue;
+      range.selectNodeContents(node);
+      const limit = limitOf(el);
+      for (const r of range.getClientRects()) if (r.width && r.height) look(box(r), limit, true);
+    }
+    // KaTeX's inner parts are taller than what they show, so only the width
+    // of a formula is measured part by part.
+    slide.querySelectorAll(\".math\").forEach((el) => {
+      if (el.closest(\".footnotes, figure\")) return;
+      const limit = limitOf(el), whole = box(el.getBoundingClientRect());
+      el.querySelectorAll(\".katex-html .base\").forEach((part) => {
+        const b = box(part.getBoundingClientRect());
+        look({ ...b, top: limit.top, bottom: limit.top }, limit);
+      });
+      if (el.classList.contains(\"display\")) look({ ...whole, left: limit.left, right: limit.left }, limit, true);
+    });
+    // Cells that grew with their text, tables, and anything from raw HTML.
+    slide.querySelectorAll(\".cell, table, pre, .slide > *\").forEach((el) => {
+      if (el.matches(\".footnotes, .cells, template, figure.background\") || el.closest(\".katex\")) return;
+      const b = box(el.getBoundingClientRect());
+      if (el.matches(\".cell\")) off = Math.max(off, -b.top, b.bottom - 1080);
+      else if (el.matches(\"table, pre\")) look(b, limitOf(el), true);
+    });
+
+    if (off > slack) problems.push(`runs off the slide by ${Math.round(off)} pixels`);
+    else if (tall > slackBelow) problems.push(`is too tall by ${Math.round(tall)} pixels, and goes into the margin`);
+    if (off <= slack && wide > slack) problems.push(`is too wide by ${Math.round(wide)} pixels`);
+    if (foot) {
+      const over = low - box(foot.getBoundingClientRect()).top;
+      if (over > slackBelow) problems.push(`runs into its footnotes by ${Math.round(over)} pixels`);
+      if (box(foot.getBoundingClientRect()).top < 0) problems.push(\"has more footnotes than fit\");
+    }
+    // An image takes the room that the text leaves, which may be almost none.
+    slide.querySelectorAll(\":is(.slide, .cell) > figure:not(.background) .picture\").forEach((el) => {
+      const b = box(el.getBoundingClientRect()), w = b.right - b.left, h = b.bottom - b.top;
+      if (Math.max(w, h) < 250) problems.push(`leaves little room for an image (${Math.round(w)} by ${Math.round(h)} pixels)`);
+    });
+    return problems;
+  }
+
+  const report = (value) => {
+    const pre = document.createElement(\"pre\");
+    pre.id = \"talk-report\";
+    // Encoded, so that nothing in it can look like HTML.
+    pre.textContent = encodeURIComponent(JSON.stringify(value));
+    document.documentElement.replaceChildren(pre);
+  };
+  window.talk.ready.then(() => document.fonts.ready).then(() => {
+    const titles = window.talk.outline();
+    const slides = Array.from(document.querySelectorAll(\"#deck > .slide\"));
+    report({ count: slides.length, slides: slides.map((slide, i) => ({
+      slide: i + 1, line: Number(slide.dataset.line) || 1,
+      title: titles[i].title, problems: measure(slide)
+    })).filter((s) => s.problems.length) });
+  }).catch((e) => report({ error: String(e) }));
+})();
+"
+  "Script that measures the slides.")
+
 (defconst ox-talk-slides-presenter-css "/* The presenter window.  Only the file with notes contains this. */
 
 body.presenting { background: #16181c; overflow: hidden; }
@@ -451,7 +622,7 @@ body.presenting #deck { display: none; }
 #presenter aside { display: flex; flex-direction: column; gap: 8px; padding: 14px 24px; overflow-y: auto; }
 #presenter h6 { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: #a9adb6; }
 #presenter h6 em { font-style: normal; font-weight: 400; margin-left: 8px; }
-.preview { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
+.preview { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; outline: 1px solid #4a4f5a; }
 #next.preview { width: 70%; }
 .preview .stage {
   position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;

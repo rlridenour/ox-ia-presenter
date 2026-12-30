@@ -202,6 +202,8 @@ Everything is inside the file, so it works offline. There are two versions:
 | =C-c C-e s p= (=s n= does not open it) | =NAME-presenter.html= | *yes: use it to present, never post it* |
 | =C-c C-e s o= (=s s= does not open it) | =NAME-slides.html=    | no: safe to post               |
 
+=C-c C-e s c= checks that everything fits; see below.
+
 These keys work while presenting:
 
 | Key                                       | Action                                    |
@@ -229,7 +231,7 @@ move. After a new export, reload the slides; the notes follow by themselves. Not
 images, and footnotes.
 
 On a tablet, tap to go on, or swipe. The slide's number is in the address, so reloading after a new export
-stays on the same slide. To make a PDF, print from Chrome; each slide is a page, with all its steps.
+stays on the same slide.
 
 To install it, copy =ox-talk-core.el=, =ox-talk-slides.el=, and =ox-talk-slides-assets.el= to =user-lisp=, and add:
 
@@ -253,6 +255,44 @@ Nothing appears step by step unless you ask. To step every list on a slide, one 
 To step only one list, put =#+attr_slides: :steps yes= above it. Use =:steps no= to leave a list out on a slide
 that has =:steps yes=. To show a paragraph, image, table, cell, or whole list as one piece, put
 =#+attr_slides: :step yes= above it. iA Presenter and handouts show everything at once.
+
+** Themes
+
+There are two built-in themes, =light= and =dark=. Choose one for a lecture with a line at the top:
+
+#+begin_src org
+,#+slide_theme: dark
+#+end_src
+
+For every lecture without such a line, set =ox-talk-slides-theme=.
+
+To make your own, type =M-x ox-talk-slides-copy-theme=, choose a theme to start from, and name the new one.
+It opens in Emacs as a CSS file. The settings at the top are all most themes need: fonts, sizes, colors, and spacing.
+Save it, put its name on the =#+slide_theme:= line, and export again.
+
+- Themes are kept in =slide-themes= in your Emacs folder. To move them, set =ox-talk-slides-theme-directory=.
+- You can delete any setting that you do not change; it then comes from the light theme.
+- Rules can follow the settings. This gives section slides a green background:
+  #+begin_src css
+  [data-kind="section"] { --background: #00573d; --title: #fff; }
+  #+end_src
+- Images and fonts named in a theme, as in =url(paper.jpg)=, are put inside the slides. They are found relative to the theme.
+- A theme named =light= or =dark= replaces the built-in one.
+- =#+slide_theme: special.css= uses a file next to the lecture.
+- The dark theme puts white behind images with transparent parts, so that black lines and lettering can be seen.
+  The setting is =--picture-background=.
+
+** Checking that everything fits
+
+=C-c C-e s c= lists the slides that have too much on them, with links to their lines. It finds text that runs into the
+margins, off the slide, or into the next column or the footnotes, and images left with almost no room. It uses the
+lecture's theme, so check again after changing themes. It needs Google Chrome, or a browser based on Chromium,
+which it runs out of sight. If it does not find yours, set =ox-talk-slides-chrome=.
+
+** Printing
+
+Open the slides in Chrome and print, or save as PDF. Each slide is a page, with all its steps and without your
+notes. The dark theme prints dark, so use the light one for paper.
 
 ** Layouts
 
