@@ -295,6 +295,16 @@ Return a list of lists of objects."
                (org-element-restriction 'keyword)))
             (split-string string "\\\\\\\\\\|\n" t "[ \t]+"))))
 
+(defun ox-talk-author-lines (value)
+  "Split VALUE, the parsed value of \"#+author:\", into a name and more lines.
+It is split at each comma, or at each semicolon if there are any, so that a
+line may have a comma in it.  A double backslash also starts a new line.
+Return a list of lists of objects."
+  (let ((string (if (stringp value) value (org-element-interpret-data value))))
+    (ox-talk-split-lines
+     (string-replace (if (string-search ";" string) ";" ",") "\n"
+                     (string-replace "\n" " " string)))))
+
 (defun ox-talk-paragraph (objects)
   "Return a paragraph element containing OBJECTS."
   (apply #'org-element-create 'paragraph nil objects))
@@ -330,16 +340,18 @@ nil if there is no path.  The path may be written as an Org link."
   "Return the title slide's content for `ox-talk-classify', or nil.
 INFO is the export state."
   (let* ((title (and (plist-get info :with-title) (plist-get info :title)))
+         (author (and (plist-get info :with-author) (plist-get info :author)))
+         (author (and author (ox-talk-author-lines author)))
+         (date (and (plist-get info :with-date) (org-export-get-date info)))
+         (subtitle (plist-get info :subtitle))
          (lines
-          (cl-loop for (part . value) in
-                   `(("subtitle" . ,(plist-get info :subtitle))
-                     ("author" . ,(and (plist-get info :with-author)
-                                       (plist-get info :author)))
-                     ("institute" . ,(plist-get info :institute))
-                     ("date" . ,(and (plist-get info :with-date)
-                                     (org-export-get-date info))))
-                   append (mapcar (lambda (line) (cons part line))
-                                  (and value (ox-talk-split-lines value))))))
+          (cl-loop for (part . lines) in
+                   `(("subtitle" . ,(and subtitle (ox-talk-split-lines subtitle)))
+                     ("author" . ,(take 1 author))
+                     ;; The department, school, and so on.
+                     ("institute" . ,(cdr author))
+                     ("date" . ,(and date (ox-talk-split-lines date))))
+                   append (mapcar (lambda (line) (cons part line)) lines))))
     (when title
       (list :title (apply #'append
                           (cdr (cl-mapcan (lambda (l) (list '(" ") l))
@@ -514,6 +526,17 @@ STYLE is a pair of strings or nil.  INFO is the export state."
                            (funcall warn-about "Unknown image option :%s" (car o))))
                        options)))))))
 
+(defun ox-talk-institute-warnings ()
+  "Return lint findings about \"#+institute:\" lines, which are not used."
+  (let ((case-fold-search t) found)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward "^[ \t]*#\\+institute:[ \t]*[^ \t\n]" nil t)
+        (push (list (line-number-at-pos) 'warning
+                    "\"#+institute:\" is not used; add it to \"#+author:\", after a comma")
+              found)))
+    (nreverse found)))
+
 (defun ox-talk-element-warnings (element)
   "Return a list of warnings about ELEMENT that concern every slide exporter."
   (let ((type (org-element-type element))
@@ -572,6 +595,7 @@ it should include those of `ox-talk-element-warnings'."
    (let ((found (reverse
                  (append (mapcar (lambda (p) (list (car p) 'error (cdr p)))
                                  (ox-talk-structure-problems))
+                         (ox-talk-institute-warnings)
                          (ox-talk-logo-warnings)))))
      (org-element-map (org-element-parse-buffer)
          '(special-block paragraph link table src-block example-block fixed-width

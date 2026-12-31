@@ -110,7 +110,9 @@ you do edit it in the app, the next export asks first, and keeps a copy of the t
 
 * Writing slides
 
-- The title slide shows the =title=, =subtitle=, =author=, =institute=, and =date= keywords. Use
+- The title slide shows the =title=, =subtitle=, =author=, and =date= keywords. Each comma
+  in the author starts a new line, as in =#+author: Dr. Ridenour, Department of Philosophy, Oklahoma Baptist
+  University=. If a line needs a comma in it, put semicolons between the lines instead. In the others, use
   =\\= to start a new line. Leave something out with, for example, =#+options: date:nil=.
 - A =#+logo: img/school.png= line puts an image on the right side of the title slide. Image options
   can follow the file name, as in =#+logo: img/school.png :size cover=. To use the same logo in every
@@ -279,8 +281,8 @@ Save it, put its name on the =#+slide_theme:= line, and export again.
 - Images and fonts named in a theme, as in =url(paper.jpg)=, are put inside the slides. They are found relative to the theme.
 - A theme named =light= or =dark= replaces the built-in one.
 - =#+slide_theme: special.css= uses a file next to the lecture.
-- The dark theme puts white behind images with transparent parts, so that black lines and lettering can be seen.
-  The setting is =--picture-background=.
+- Black lines or lettering in a transparent image cannot be seen in the dark theme. Use a version drawn in white, or
+  set =--picture-background: #fff= in a theme of your own.
 
 ** Checking that everything fits
 

@@ -44,7 +44,7 @@ Include the speaker notes if NOTES is non-nil."
 (ert-deftest ox-talk-slides-streams ()
   (let ((html (ox-talk-slides-test-export "\
 #+title: Title
-#+institute: One\\\\Two
+#+author: Me, One, Two
 #+begin_note
 SECRET
 #+end_note
@@ -75,9 +75,25 @@ SECRET $x$ [[file:fig/nietzsche.jpg]]
     (should (string-search "id=\"talk-images\">{}</script>" html))
     (should-not (string-search "katex.render=" html))
     (should (string-search "<h1>Title</h1>" html))
-    (should (string-search "<p class=\"institute\">One</p>\n<p class=\"institute\">Two</p>" html))
+    (should (string-search "<p class=\"author\">Me</p>\n<p class=\"institute\">One</p>\n<p class=\"institute\">Two</p>" html))
     (should (string-search "<h1>Reasons</h1>" html))
     (should (string-search "<h2>Bets</h2>\n<ul>\n<li>One</li>\n</ul>" html))))
+
+(ert-deftest ox-talk-slides-author-lines ()
+  (cl-flet ((lines (text) (mapcar #'ox-talk-text (ox-talk-author-lines text))))
+    (should (equal (lines "A") '("A")))
+    (should (equal (lines "A, B,C") '("A" "B" "C")))
+    (should (equal (lines "A, Jr.; B, C") '("A, Jr." "B, C")))
+    (should (equal (lines "A, B\\\\C") '("A" "B" "C"))))
+  (let ((html (ox-talk-slides-test-export
+               "#+title: T\n#+author: A, B\n#+options: author:nil\n")))
+    (should-not (string-search "class=\"institute\"" html)))
+  ;; The old line is left out, and the linter says so.
+  (with-temp-buffer
+    (insert "#+title: T\n#+institute: Old\n")
+    (org-mode)
+    (should (equal (mapcar #'car (ox-talk-slides-lint-buffer)) '(2)))
+    (should-not (string-search "Old" (org-export-as 'talk-slides nil nil t)))))
 
 (ert-deftest ox-talk-slides-sample-is-private-and-complete ()
   (let* ((html (ox-talk-slides-test-sample))

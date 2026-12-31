@@ -189,7 +189,6 @@ INFO is the export state."
             (lambda (a s v b) (ox-ia-presenter-export-and-open a s v b)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
-    (:institute "INSTITUTE" nil nil parse)
     (:logo "LOGO" nil ox-talk-logo t)
     (:cite-export "CITE_EXPORT" nil ox-ia-presenter-cite-export)
     ;; The HTML backend would otherwise re-indent the result.

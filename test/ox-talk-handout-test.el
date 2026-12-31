@@ -159,7 +159,7 @@ Prose.
   "Characters that mean something to Typst are printed as they are."
   (let ((text (ox-talk-handout-test-pdf "\
 #+title: Title
-#+institute: Philosophy\\\\Oklahoma
+#+author: Me, Philosophy, Oklahoma
 #+begin_slide A [half-open) range
 Costs $2, a <b> c, x ~ y, [0, 1), http//x
 | - 20 | + 5 |

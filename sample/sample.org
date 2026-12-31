@@ -1,7 +1,6 @@
 #+title: Sample Presentation
 #+subtitle: Slides, columns, images, and options
-#+author: Dr. Ridenour
-#+institute: Oklahoma Baptist University
+#+author: Dr. Ridenour, Oklahoma Baptist University
 #+date: December 28, 2026
 #+logo: fig/school.png
 #+bibliography: refs.bib

@@ -174,9 +174,10 @@ h1 { font-size: var(--cover-size); }
 h2 { font-size: var(--title-size); }
 h3 { font-size: var(--cell-title-size); }
 [data-kind=\"section\"] h1 { font-size: var(--section-size); }
-[data-kind=\"subsection\"] h2 { font-size: var(--subsection-size); }
 [data-layout=\"cover\"] h2 { font-size: var(--cover-size); }
 [data-layout=\"section\"] h2 { font-size: var(--section-size); }
+/* Subsections have the Section layout too, so this comes after it. */
+[data-kind=\"subsection\"] h2 { font-size: var(--subsection-size); }
 
 /* The title slide */
 [data-kind=\"title\"] p { color: var(--muted); font-size: var(--author-size); }
@@ -259,9 +260,9 @@ tbody tr + tr td { border-top: 2px solid var(--rule); }
   /* Sizes on special slides */
   --cover-size: 132px;          /* the lecture's title */
   --subtitle-size: 64px;
-  --author-size: 46px;          /* also the institute and the date */
+  --author-size: 46px;          /* also the department, date, and so on */
   --section-size: 116px;        /* level 1 headlines */
-  --subsection-size: 96px;      /* level 2 headlines */
+  --subsection-size: 84px;      /* level 2 headlines */
   --image-title-size: 64px;     /* a title over a full-slide image */
 
   /* Colors */
@@ -316,9 +317,9 @@ tbody tr + tr td { border-top: 2px solid var(--rule); }
   /* Sizes on special slides */
   --cover-size: 132px;          /* the lecture's title */
   --subtitle-size: 64px;
-  --author-size: 46px;          /* also the institute and the date */
+  --author-size: 46px;          /* also the department, date, and so on */
   --section-size: 116px;        /* level 1 headlines */
-  --subsection-size: 96px;      /* level 2 headlines */
+  --subsection-size: 84px;      /* level 2 headlines */
   --image-title-size: 64px;     /* a title over a full-slide image */
 
   /* Colors */
@@ -330,7 +331,7 @@ tbody tr + tr td { border-top: 2px solid var(--rule); }
   --rule: #4a4f5a;
   --code-background: #22252c;
   --surround: #111317;          /* beside the slide, if the screen is not 16:9 */
-  --picture-background: #fff;        /* shows through transparent images */
+  --picture-background: transparent; /* shows through transparent images */
 
   /* Spacing */
   --margin-x: 130px;

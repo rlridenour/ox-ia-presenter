@@ -80,7 +80,7 @@ HTML slides (milestones are in `html-slides-handoff.org`; 1 to 3 are done):
   theme stops the export. The light theme is always underneath, so older themes survive new settings.
 - `dark.css` repeats every setting, so that a copy of it is complete. A test keeps all but the colors the same, so
   change a size in both files.
-- `--picture-background` is white in the dark theme, since the school's logo has black letters on nothing.
+- `--picture-background` is transparent in both themes: the user has logos in white for the dark one.
 - `ox-talk-slides-check` runs Chrome with `--dump-dom` on a temporary page without notes, whose script replaces the
   page with its report. Lines are kept as text properties set on the export's copy of the buffer, before
   included files and macros are expanded. Text is measured line by line, and KaTeX only by its `.base` parts.
@@ -113,7 +113,9 @@ Presentations:
   unclosed one, stops the export, because Org drops such blocks silently.
 - Lists, tables, and images outside slide blocks are handout text.
 - Every level 1 and 2 headline makes a slide unless it is itself tagged `:noslide:`.
-- Title slide: title, subtitle, author, institute, date. `\\` in a keyword starts a new line.
+- Title slide: title, subtitle, author, date. The author is split at commas, or at semicolons if it has any, as in the
+  user's `ox-rlr-mosaic`. `#+institute:` is no longer read (the linter says so); lines after the name still have the
+  class `institute`. `\\` in a keyword starts a new line.
 - Footnotes are left out, with a warning. HTML slides do show them.
 - Citations use our own small `ia-presenter` processor, giving (Pascal 1670, 233). Org's
   `basic` writes full names, and `csl` writes HTML here. It calls private `org-cite-basic--`

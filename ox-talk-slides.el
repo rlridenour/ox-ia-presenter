@@ -227,7 +227,6 @@ BACKEND and INFO are as in `org-export-filter-parse-tree-functions'."
             (lambda (_a _s _v _b) (ox-talk-slides-check)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
-    (:institute "INSTITUTE" nil nil parse)
     (:logo "LOGO" nil ox-talk-logo t)
     (:slide-theme "SLIDE_THEME" nil ox-talk-slides-theme t)
     (:cite-export "CITE_EXPORT" nil '((t talk-slides)))

@@ -77,7 +77,7 @@ Files in it are relative to DIRECTORY, by default \"fixtures/\"."
   (should (equal (mapcar #'car
                          (ox-ia-presenter-test-lint
                           (ox-ia-presenter-test-file "fixtures/original-sample.org")))
-                 '(21 38 71 91 107 118)))
+                 '(4 21 38 71 91 107 118)))
   (should-error (ox-ia-presenter-test-export
                  (ox-ia-presenter-test-file "fixtures/original-sample.org"))
                 :type 'user-error))

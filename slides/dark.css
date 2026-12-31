@@ -23,9 +23,9 @@
   /* Sizes on special slides */
   --cover-size: 132px;          /* the lecture's title */
   --subtitle-size: 64px;
-  --author-size: 46px;          /* also the institute and the date */
+  --author-size: 46px;          /* also the department, date, and so on */
   --section-size: 116px;        /* level 1 headlines */
-  --subsection-size: 96px;      /* level 2 headlines */
+  --subsection-size: 84px;      /* level 2 headlines */
   --image-title-size: 64px;     /* a title over a full-slide image */
 
   /* Colors */
@@ -37,7 +37,7 @@
   --rule: #4a4f5a;
   --code-background: #22252c;
   --surround: #111317;          /* beside the slide, if the screen is not 16:9 */
-  --picture-background: #fff;        /* shows through transparent images */
+  --picture-background: transparent; /* shows through transparent images */
 
   /* Spacing */
   --margin-x: 130px;

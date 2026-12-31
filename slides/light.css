@@ -23,9 +23,9 @@
   /* Sizes on special slides */
   --cover-size: 132px;          /* the lecture's title */
   --subtitle-size: 64px;
-  --author-size: 46px;          /* also the institute and the date */
+  --author-size: 46px;          /* also the department, date, and so on */
   --section-size: 116px;        /* level 1 headlines */
-  --subsection-size: 96px;      /* level 2 headlines */
+  --subsection-size: 84px;      /* level 2 headlines */
   --image-title-size: 64px;     /* a title over a full-slide image */
 
   /* Colors */

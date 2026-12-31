@@ -1,7 +1,6 @@
 #+title: Logo Test
 #+subtitle: The image should be on the right
-#+author: Dr. Ridenour
-#+institute: Department of Philosophy\\Oklahoma Baptist University
+#+author: Dr. Ridenour, Department of Philosophy, Oklahoma Baptist University
 #+date: December 28, 2026
 #+logo: test image.jpg
 

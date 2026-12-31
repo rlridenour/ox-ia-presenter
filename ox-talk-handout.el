@@ -174,6 +174,8 @@ Canvas removes properties it does not know, font-weight among them.  The
 Return INFO."
   (let ((problems (ox-talk-structure-problems))
         (case-fold-search t))
+    (pcase-dolist (`(,line ,_ ,text) (ox-talk-institute-warnings))
+      (message "Handout: line %d: %s" line text))
     (org-with-wide-buffer
      (goto-char (point-min))
      (while (re-search-forward "^[ \t]*#\\+begin_\\(notes\\|slides\\)\\_>" nil t)
@@ -410,7 +412,6 @@ A key that is in no bibliography is shown, since Typst would stop there."
             (lambda (a s v _b) (ox-talk-handout-export-to-buffer a s v)))))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
-    (:institute "INSTITUTE" nil nil parse)
     (:handout-slides "HANDOUT_SLIDES" nil ox-talk-handout-slides t)
     (:handout-images-default "HANDOUT_IMAGES" nil ox-talk-handout-images t)
     ;; Tags such as :noslide: are for the presentation.
@@ -530,14 +531,19 @@ that comes right before a word."
 (defun ox-talk-handout--front-matter (info)
   "Return an alist of (NAME . LINES) for the title block of INFO.
 LINES is as in `ox-talk-handout--lines'."
-  (cl-loop for (name . data) in
-           `(("title" . ,(and (plist-get info :with-title) (plist-get info :title)))
-             ("subtitle" . ,(plist-get info :subtitle))
-             ("author" . ,(and (plist-get info :with-author) (plist-get info :author)))
-             ("institute" . ,(plist-get info :institute))
-             ("date" . ,(and (plist-get info :with-date) (org-export-get-date info))))
-           for lines = (and data (ox-talk-handout--lines data))
-           when lines collect (cons name lines)))
+  (let* ((author (and (plist-get info :with-author) (plist-get info :author)))
+         (author (and author (ox-talk-author-lines author)))
+         (lines (lambda (data) (and data (ox-talk-handout--lines data)))))
+    (seq-filter
+     #'cdr
+     `(("title" . ,(and (plist-get info :with-title)
+                        (funcall lines (plist-get info :title))))
+       ("subtitle" . ,(funcall lines (plist-get info :subtitle)))
+       ("author" . ,(take 1 author))
+       ;; The department, school, and so on.
+       ("institute" . ,(cdr author))
+       ("date" . ,(and (plist-get info :with-date)
+                       (funcall lines (org-export-get-date info))))))))
 
 (defun ox-talk-handout--typst-template (contents info)
   "Return the whole Typst document around CONTENTS; INFO is the export state."
@@ -592,7 +598,6 @@ Images may be anywhere, so the whole disk is Typst's project folder."
     (:filter-parse-tree . ox-talk-handout--prepare))
   :options-alist
   '((:subtitle "SUBTITLE" nil nil parse)
-    (:institute "INSTITUTE" nil nil parse)
     (:handout-slides "HANDOUT_SLIDES" nil ox-talk-handout-slides t)
     (:handout-images-default "HANDOUT_IMAGES" nil ox-talk-handout-images t)
     (:cite-export "CITE_EXPORT" nil '((t talk-handout-html)))

@@ -16,9 +16,10 @@ h1 { font-size: var(--cover-size); }
 h2 { font-size: var(--title-size); }
 h3 { font-size: var(--cell-title-size); }
 [data-kind="section"] h1 { font-size: var(--section-size); }
-[data-kind="subsection"] h2 { font-size: var(--subsection-size); }
 [data-layout="cover"] h2 { font-size: var(--cover-size); }
 [data-layout="section"] h2 { font-size: var(--section-size); }
+/* Subsections have the Section layout too, so this comes after it. */
+[data-kind="subsection"] h2 { font-size: var(--subsection-size); }
 
 /* The title slide */
 [data-kind="title"] p { color: var(--muted); font-size: var(--author-size); }
