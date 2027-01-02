@@ -286,11 +286,24 @@ SECRET
 (ert-deftest ox-talk-handout-canvas-keeps-styles ()
   "Only use CSS that Canvas keeps (its canvas_sanitize.rb, December 2026)."
   (let ((allowed '("border" "border-radius" "border-bottom" "border-collapse" "display"
-                   "flex" "flex-wrap" "gap" "height" "margin" "max-height" "max-width"
+                   "flex" "flex-wrap" "gap" "height" "list-style" "margin"
+                   "margin-bottom" "max-height" "max-width"
                    "min-width" "padding" "padding-bottom" "text-align" "width")))
     (pcase-dolist (`(,_ . ,css) ox-talk-handout-html-styles)
       (dolist (declaration (split-string css ";" t "[ \n]+"))
         (should (member (car (split-string declaration ":")) allowed))))))
+
+(ert-deftest ox-talk-handout-html-standard-form ()
+  (let ((list "1. P\n   1. sub\n   2. sub\n2. Q\n3. R\n"))
+    (dolist (canvas '(nil t))
+      (let ((html (ox-talk-handout-test-html
+                   (concat "#+attr_typst: :wrap standard-form\n" list) canvas)))
+        (should (string-match-p "<ol style=\"width: fit-content" html))
+        (should (string-match-p "<li>P" html))
+        (should (string-match-p "<li style=\"border-bottom[^>]*>Q" html))
+        (should (string-match-p "<li style=\"list-style: none;\">R" html))
+        (should (= 2 (1- (length (split-string html "<li style")))))))
+    (should-not (string-search "<li style" (ox-talk-handout-test-html list)))))
 
 (ert-deftest ox-talk-handout-html-math ()
   (let ((org "A \\(x < y\\) and $z$.\n\\begin{align*}\na &= b\n\\end{align*}\n"))

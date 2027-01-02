@@ -182,6 +182,22 @@ SECRET $x$ [[file:fig/nietzsche.jpg]]
                     "#presenter" "data:image"))
       (should-not (string-search text html)))))
 
+(ert-deftest ox-talk-slides-open ()
+  (let (opened usual)
+    (cl-letf (((symbol-function 'browse-url-of-file) (lambda (f) (setq usual f))))
+      (let ((ox-talk-slides-browser (lambda (url) (setq opened url))))
+        (ox-talk-slides--open "/tmp/a b.html")
+        (should (equal opened "file:///tmp/a%20b.html"))
+        (should-not usual))
+      (let ((ox-talk-slides-browser nil)) (ox-talk-slides--open "/tmp/a.html"))
+      (should (equal usual "/tmp/a.html"))
+      ;; Without the program, the slides still open.
+      (setq usual nil)
+      (let ((browse-url-chrome-program "/no/such/browser"))
+        (should (eq ox-talk-slides-browser #'browse-url-chrome))
+        (ox-talk-slides--open "/tmp/a.html"))
+      (should (equal usual "/tmp/a.html")))))
+
 (ert-deftest ox-talk-slides-file-names ()
   (let* ((directory (make-temp-file "slides" t))
          (org (expand-file-name "a.org" directory)))
@@ -269,6 +285,18 @@ SECRET $x$ [[file:fig/nietzsche.jpg]]
 (ert-deftest ox-talk-slides-titles ()
   (should (string-search "<h2>Pascal’s “bet” &amp; <i>more</i></h2>"
                          (ox-talk-slides-test-slide "a" "Pascal's \"bet\" & /more/"))))
+
+(ert-deftest ox-talk-slides-standard-form ()
+  (let ((line "#+ATTR_TYPST: :wrap standard-form\n"))
+    (should (string-search "<ol class=\"standard-form\">\n<li>P</li>"
+                           (ox-talk-slides-test-slide
+                            (concat line "#+ATTR_HTML: :class arg\n1. P\n2. Q"))))
+    (should (string-search "<ol class=\"standard-form\">\n<li data-step>P</li>"
+                           (ox-talk-slides-test-slide (concat line "1. P\n2. Q")
+                                                      "S :steps yes")))
+    (should-not (string-search "standard-form"
+                               (ox-talk-slides-test-slide (concat line "- P\n- Q"))))
+    (should-not (string-search "standard-form" (ox-talk-slides-test-slide "1. P\n2. Q")))))
 
 (ert-deftest ox-talk-slides-table ()
   (let ((html (ox-talk-slides-test-slide "|   | God |\n| a | $+\\infty$ |")))

@@ -200,6 +200,13 @@ dt { font-weight: 700; }
 dd { margin: 0; }
 dl > div + div { margin-top: var(--item-gap); }
 
+/* An argument: the last item is the conclusion, with a line above it that is
+   as long as the longest line.  The line belongs to the last premise, so that
+   with steps it comes before the conclusion. */
+ol.standard-form { width: fit-content; max-width: 100%; }
+ol.standard-form > li:nth-last-child(2) { border-bottom: 4px solid currentColor; padding-bottom: var(--item-gap); }
+ol.standard-form > li:last-child { list-style: none; }
+
 /* Text */
 a { color: var(--accent); text-decoration-thickness: 0.05em; text-underline-offset: 0.15em; }
 blockquote { padding-left: 0.8em; border-left: 8px solid var(--rule); }

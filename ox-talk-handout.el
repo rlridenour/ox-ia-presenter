@@ -156,6 +156,9 @@ Canvas ignores style sheets, so the look of the slides and tables is in
     (title . "margin: 0 0 0.7em 0; padding-bottom: 0.4em; border-bottom: 1px solid #ccc;")
     (cells . "display: flex; flex-wrap: wrap; gap: 1em;")
     (cell . "flex: 1 1 %d%%; min-width: 9em;")
+    (argument . "width: fit-content; max-width: 100%;")
+    (last-premise . "border-bottom: 1px solid #222; padding-bottom: 0.3em; margin-bottom: 0.3em;")
+    (conclusion . "list-style: none;")
     (figure . "text-align: center;")
     (image . "max-width: 100%; max-height: 22em; width: auto; height: auto;")
     (table . "border-collapse: collapse; margin: 0.8em 0;")
@@ -611,10 +614,12 @@ Images may be anywhere, so the whole disk is Typst's project folder."
     (:with-tags nil "tags" nil)
     (:with-toc nil "toc" nil))
   :translate-alist
-  '((latex-environment . ox-talk-handout--html-math)
+  '((item . ox-talk-handout--html-item)
+    (latex-environment . ox-talk-handout--html-math)
     (latex-fragment . ox-talk-handout--html-math)
     (link . ox-talk-handout--html-link)
     (paragraph . ox-talk-handout--html-paragraph)
+    (plain-list . ox-talk-handout--html-list)
     (special-block . ox-talk-handout--html-special-block)
     (table . ox-talk-handout--html-table)
     (table-cell . ox-talk-handout--html-table-cell)
@@ -690,6 +695,31 @@ Canvas cannot show an image on this computer, so its place is marked."
     (string-replace "class=\"figure\""
                     (format "class=\"figure\" style=\"%s\"" (ox-talk-handout--css 'figure))
                     (org-html-paragraph paragraph contents info))))
+
+(defun ox-talk-handout--add-style (html part)
+  "Give the first tag in HTML the style of PART."
+  (replace-regexp-in-string
+   "\\`\\([ \t\n]*<[a-z]+\\)"
+   (lambda (tag) (format "%s style=\"%s\"" tag (ox-talk-handout--css part)))
+   html t t))
+
+(defun ox-talk-handout--html-list (list contents info)
+  "Convert the plain LIST with CONTENTS; INFO is the export state."
+  (let ((html (org-html-plain-list list contents info)))
+    (if (ox-talk-standard-form-p list)
+        (ox-talk-handout--add-style html 'argument)
+      html)))
+
+(defun ox-talk-handout--html-item (item contents info)
+  "Convert a list ITEM with CONTENTS; INFO is the export state.
+In an argument, a line goes below the last premise, and the conclusion has
+no number."
+  (let* ((html (org-html-item item contents info))
+         (list (org-element-parent item))
+         (after (length (cdr (memq item (org-element-contents list))))))
+    (if (and (< after 2) (ox-talk-standard-form-p list))
+        (ox-talk-handout--add-style html (if (= after 0) 'conclusion 'last-premise))
+      html)))
 
 (defun ox-talk-handout--html-table (table contents info)
   "Convert TABLE with CONTENTS; INFO is the export state."

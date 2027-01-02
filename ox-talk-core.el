@@ -641,6 +641,17 @@ first on line %d"
 
 ;;; Helpers for exporters
 
+(defun ox-talk-standard-form-p (list)
+  "Non-nil if LIST is an argument in standard form.
+That is a numbered list below a line \"#+attr_typst: :wrap standard-form\",
+which also makes `ox-rlr-typst' call the Typst function of that name.  The
+last item is the conclusion, and the others are premises."
+  (and (eq (org-element-type list) 'plain-list)
+       (eq (org-element-property :type list) 'ordered)
+       (string= "standard-form"
+                (format "%s" (plist-get (org-export-read-attribute :attr_typst list)
+                                        :wrap)))))
+
 (defun ox-talk-text (data)
   "Return DATA, a list of Org objects, as a plain string."
   (string-trim (substring-no-properties (org-element-interpret-data data))))

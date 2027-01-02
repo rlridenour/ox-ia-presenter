@@ -69,6 +69,11 @@ HTML slides (milestones are in `html-slides-handoff.org`; 1 to 3 are done):
 - In the presenter window, `.slide` and `#deck` rules still apply; do not reuse those names.
 - Steps: `:steps yes` on the slide line, `#+attr_slides: :steps yes` above a list, `:step yes` above
   anything. The nearest list with `:steps` wins. Each sub-item is its own step. Going back shows all steps.
+- The slides open with `ox-talk-slides-browser`, by default `browse-url-chrome`, since `F` works best in Chromium. The
+  user's `browse-url-chrome-program` is Helium. Handouts open in the usual browser.
+- Arguments in standard form: a numbered list under `#+attr_typst: :wrap standard-form`, which the user's lectures had
+  already. `ox-talk-standard-form-p` is for slides and HTML handouts; PDFs use the user's Typst package. No
+  "therefore" sign. The line belongs to the last premise, so that with steps it comes before the conclusion.
 - SF Pro is not embedded (Apple's license); the theme asks for the system font. KaTeX's fonts are embedded.
 - Images are stored once, in JSON at the end, and set by the script, which also passes their shape to the
   CSS so that they fill the space with the caption right below.

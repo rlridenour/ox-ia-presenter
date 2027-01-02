@@ -28,9 +28,13 @@
 ;; - ":steps yes" on the "#+begin_slide" line, for every list on the slide
 ;; - "#+attr_slides: :steps yes" above a list, for that list
 ;; - "#+attr_slides: :step yes" above anything, to show it as one piece
+;;
+;; "#+attr_typst: :wrap standard-form" above a numbered list shows it as an
+;; argument, with a line between the premises and the conclusion.
 
 ;;; Code:
 
+(require 'browse-url)
 (require 'cl-lib)
 (require 'json)
 (require 'oc)
@@ -75,6 +79,15 @@ Make one with \\[ox-talk-slides-copy-theme]."
 It must be Google Chrome or a browser made from Chromium.  If nil, look
 for one in the usual places."
   :type '(choice (const :tag "Find it" nil) file))
+
+(defcustom ox-talk-slides-browser #'browse-url-chrome
+  "Function that opens the slides, given their address.
+The default opens the program in `browse-url-chrome-program', which may be
+any browser made from Chromium.  There, \"F\" fills the whole screen.  If nil,
+or if that program is not installed, use your usual browser."
+  :type '(choice (function-item :tag "Chrome or similar" browse-url-chrome)
+                 (const :tag "Usual browser" nil)
+                 function))
 
 (defconst ox-talk-slides--themes
   `(("light" . ,ox-talk-slides-light-css) ("dark" . ,ox-talk-slides-dark-css))
@@ -367,9 +380,11 @@ Images with no text beside them become figures."
   "Convert the plain LIST with CONTENTS."
   (let ((tag (pcase (org-element-property :type list)
                ('ordered "ol") ('descriptive "dl") (_ "ul")))
-        (boxes (seq-some (lambda (i) (org-element-property :checkbox i))
-                         (org-element-contents list))))
-    (format "<%s%s>\n%s\n</%s>" tag (if boxes " class=\"checkboxes\"" "")
+        (class (cond ((ox-talk-standard-form-p list) "standard-form")
+                     ((seq-some (lambda (i) (org-element-property :checkbox i))
+                                (org-element-contents list))
+                      "checkboxes"))))
+    (format "<%s%s>\n%s\n</%s>" tag (if class (format " class=\"%s\"" class) "")
             (string-trim (or contents "")) tag)))
 
 (defun ox-talk-slides--item (item contents info)
@@ -1076,6 +1091,18 @@ VISIBLE-ONLY are as in `org-export-to-file'."
     (org-export-to-file 'talk-slides file async subtreep visible-only nil
                         (and notes '(:talk-notes t)))))
 
+(defun ox-talk-slides--open (file)
+  "Open FILE, which holds slides, with `ox-talk-slides-browser'."
+  (let ((file (expand-file-name file))
+        ;; Emacs gives no error if the program is missing.
+        (missing (and (eq ox-talk-slides-browser #'browse-url-chrome)
+                      (not (executable-find browse-url-chrome-program)))))
+    (when missing
+      (message "Slides: %s not found; see `browse-url-chrome-program'"
+               browse-url-chrome-program))
+    (if (or missing (null ox-talk-slides-browser)) (browse-url-of-file file)
+      (funcall ox-talk-slides-browser (browse-url-file-url file)))))
+
 ;;;###autoload
 (defun ox-talk-slides-export-to-html (&optional async subtreep visible-only)
   "Export the current lecture's slides to an HTML file, without notes.
@@ -1102,16 +1129,17 @@ Press \"S\" in the browser for the window with the notes.  The arguments
 are as in `ox-talk-slides-export-to-html'."
   (interactive)
   (let ((file (ox-talk-slides-export-with-notes async subtreep visible-only)))
-    (unless async (browse-url-of-file (expand-file-name file)))
+    (unless async (ox-talk-slides--open file))
     file))
 
 ;;;###autoload
 (defun ox-talk-slides-export-and-open (&optional async subtreep visible-only)
   "Export the current lecture's slides and open them in the browser.
-The arguments are as in `ox-talk-slides-export-to-html'."
+See `ox-talk-slides-browser'.  The arguments are as in
+`ox-talk-slides-export-to-html'."
   (interactive)
   (let ((file (ox-talk-slides-export-to-html async subtreep visible-only)))
-    (unless async (browse-url-of-file (expand-file-name file)))
+    (unless async (ox-talk-slides--open file))
     file))
 
 (provide 'ox-talk-slides)

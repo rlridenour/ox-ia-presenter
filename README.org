@@ -222,7 +222,7 @@ These keys work while presenting:
 
 ** Presenting with notes
 
-1. Export with =C-c C-e s p=. The slides open in your browser.
+1. Export with =C-c C-e s p=. The slides open in Chrome (see below).
 2. Press =S=. The presenter window opens with the notes covered, in case it lands on the projector. If
    nothing opens, allow pop-up windows for the file.
 3. Drag the slides to the projector and press =F=.
@@ -234,6 +234,15 @@ images, and footnotes.
 
 On a tablet, tap to go on, or swipe. The slide's number is in the address, so reloading after a new export
 stays on the same slide.
+
+The slides open in the browser set in =browse-url-chrome-program=. It may be any browser based on Chromium:
+
+#+begin_src emacs-lisp
+(setopt browse-url-chrome-program "/Applications/Helium.app/Contents/MacOS/Helium")
+#+end_src
+
+If Emacs does not find that program, they open in your usual browser. To always use that one, set
+=ox-talk-slides-browser= to =nil=.
 
 To install it, copy =ox-talk-core.el=, =ox-talk-slides.el=, and =ox-talk-slides-assets.el= to =user-lisp=, and add:
 
@@ -257,6 +266,28 @@ Nothing appears step by step unless you ask. To step every list on a slide, one 
 To step only one list, put =#+attr_slides: :steps yes= above it. Use =:steps no= to leave a list out on a slide
 that has =:steps yes=. To show a paragraph, image, table, cell, or whole list as one piece, put
 =#+attr_slides: :step yes= above it. iA Presenter and handouts show everything at once.
+
+** Arguments in standard form
+
+To show a numbered list as an argument, with a line between the premises and the conclusion, put one line above it.
+The last item is the conclusion, and its number is left out.
+
+#+begin_src org
+,#+attr_typst: :wrap standard-form
+1. All humans are mortal.
+2. Socrates is human.
+3. Socrates is mortal.
+#+end_src
+
+This works on HTML slides and in every kind of handout. PDF handouts also need the Typst package, in a line at the top of
+the file:
+
+#+begin_src org
+,#+typst: #import "@local/standard-form:0.2.0": standard-form
+#+end_src
+
+With =:steps yes=, the line appears with the last premise, before the conclusion. iA Presenter shows an ordinary
+numbered list.
 
 ** Themes
 
